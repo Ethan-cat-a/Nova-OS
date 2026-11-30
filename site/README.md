@@ -12,7 +12,7 @@ The site uses semantic HTML, CSS, and plain JavaScript. It includes accessible m
 
 ## Deploy
 
-Push changes to `site/` on `main`. Vercel deploys the connected `nova-os` project from this directory; GitHub Pages also publishes the static site.
+Push changes to `site/` on `main`. Vercel deploys the connected `nova-os` project from this directory.
 
 The browser preview is illustrative, not a web implementation of the native WKWebView browser. Search requests go to NOVA Search and do not create AI Overviews.
 
