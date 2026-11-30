@@ -33,13 +33,11 @@ ET.SubElement(item, f"{{{sparkle_ns}}}version").text = build_version
 ET.SubElement(item, f"{{{sparkle_ns}}}shortVersionString").text = short_version
 ET.SubElement(item, f"{{{sparkle_ns}}}minimumSystemVersion").text = "13.0.0"
 
+notes_path = feed_path.parent / f"Nova OS {short_version}.html"
 description_html = (
-    "<h2>New in Nova OS " + short_version + "</h2>"
-    "<ul>"
-    "<li>Nova AI Overviews summarize search results with source links.</li>"
-    "<li>The address bar suggests recent pages, searches, and bookmarks.</li>"
-    "<li>Browsing history and a progress-aware Downloads menu are included.</li>"
-    "</ul>"
+    notes_path.read_text(encoding="utf-8").strip()
+    if notes_path.is_file()
+    else f"<h2>Nova OS {short_version}</h2><p>See the release page for details.</p>"
 )
 ET.SubElement(item, "description").text = "NOVA_RELEASE_NOTES"
 

@@ -5,8 +5,6 @@ on:
     branches: [main]
     paths:
       - Info.plist
-      - build.sh
-      - .github/workflows/publish-macos.yml
   workflow_dispatch:
 
 permissions:
@@ -25,7 +23,23 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Check whether this version is already published
+        id: release_state
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist)"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release v$VERSION already exists; skipping duplicate publication."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Restore existing Sparkle signing key (if configured)
+        if: steps.release_state.outputs.exists != 'true'
         shell: bash
         env:
           SPARKLE_KEY: ${{ secrets.NOVA_SPARKLE_ED25519_PRIVATE }}
@@ -40,6 +54,7 @@ jobs:
           fi
 
       - name: Verify AI Overview removal
+        if: steps.release_state.outputs.exists != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -52,13 +67,16 @@ jobs:
           grep -q "showMorph" Sources/NovaOSApp.swift
           grep -q "showDimension" Sources/NovaOSApp.swift
       - name: Run navigation unit tests
+        if: steps.release_state.outputs.exists != 'true'
         run: swift test --disable-sandbox
 
       - name: Build universal app and verify signature
+        if: steps.release_state.outputs.exists != 'true'
         shell: bash
         run: NOVA_INSTALLER_ONLY=1 ./build.sh
 
       - name: Publish release
+        if: steps.release_state.outputs.exists != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -92,7 +110,7 @@ jobs:
           if [[ -f "$ZIP" ]]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add updates
+            git add updates/appcast.xml "updates/Nova OS $VERSION.html"
             if ! git diff --cached --quiet; then
               git commit -m "Publish Sparkle feed for Nova OS $VERSION"
               git push origin HEAD:main

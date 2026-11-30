@@ -1,4 +1,4 @@
-name: Publish NOVA Frost on GitHub Pages
+name: Publish NOVA OS website
 
 on:
   push:
@@ -24,7 +24,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Check out NOVA website
+      - name: Check out NOVA OS website
         uses: actions/checkout@v4
 
       - name: Configure GitHub Pages
@@ -32,7 +32,7 @@ jobs:
         with:
           enablement: true
 
-      - name: Upload NOVA Frost website
+      - name: Upload NOVA OS website
         uses: actions/upload-pages-artifact@v3
         with:
           path: site

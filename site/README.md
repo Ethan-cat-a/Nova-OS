@@ -1,38 +1,23 @@
 # NOVA OS — official Mac browser website
 
-The official, standalone marketing/download website for **NOVA OS for macOS**.
+The official marketing and download site for **NOVA OS for macOS**.
 
-- **Host:** Vercel (`nova-os` project)
-- **Domain:** `nova-os-browser.vercel.app` (live, no external DNS required)
+- **Vercel project:** `nova-os`, with `site/` as its root directory
+- **Public website:** [nova-os-browser.vercel.app](https://nova-os-browser.vercel.app/)
 - **GitHub:** `Ethan-cat-a/Nova-OS/site`
-- **Release download:** [NOVA OS 1.3.0 installer](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.3.0/Nova-OS-Installer.pkg)
+- **Current release:** [NOVA OS 1.4.1 installer](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.4.1/Nova-OS-Installer.pkg)
+- **Release notes:** [NOVA OS 1.4.1](https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v1.4.1)
 
-This site uses semantic HTML, CSS, and plain JavaScript. It includes accessible mobile navigation, light/dark/automatic appearance preferences, reduced-motion support, scroll reveals, an interactive **concept preview**, and real release/download links.
+The site uses semantic HTML, CSS, and plain JavaScript. It includes accessible mobile navigation, light/dark/automatic appearance preferences, reduced-motion support, scroll reveals, an interactive concept preview, and working search and download links.
 
-## Edit and deploy
+## Deploy
 
-Edit files in this directory and push to `main`; the linked Vercel project will deploy from the `site/` root directory.
+Push changes to `site/` on `main`. Vercel deploys the connected `nova-os` project from this directory; GitHub Pages also publishes the static site.
 
-The preview is illustrative, not a web implementation of the native WKWebView browser or a live AI service. It intentionally does not claim to perform actual AI searches.
+The browser preview is illustrative, not a web implementation of the native WKWebView browser. Search requests go to NOVA Search and do not create AI Overviews.
 
-## Updating for a new release
+## Search routes and compatibility
 
-Update the installer link, release notes link, displayed version numbers, and README when the next macOS package is verified and published.
+The preview search form opens `search.html?q=...`, which renders All, Images, Videos, and News results through `/api/search`. It validates result links and uses Google results as a fallback if NOVA Search is temporarily unavailable.
 
-## Live search and legacy compatibility
-
-The product preview's search form opens `search.html?q=...`, which renders live
-results from `/api/search` for All, Images, Videos, and News. The page uses
-safe DOM construction and validated HTTP(S) result links, with a Google fallback
-if the provider is temporarily unavailable.
-
-`vercel.json` forwards `/api/search` and `/api/research` to the retained
-`nova-os-legacy.vercel.app` search service. **Do not delete or protect that
-legacy deployment without replacing these routes.** NOVA OS macOS 1.2.0 also
-uses the public `https://nova-os-browser.vercel.app/api/search` endpoint, so
-keeping this route working is required for existing installed Mac clients.
-
-When deploying to Vercel, ensure the public `nova-os-browser.vercel.app` alias
-points to the latest verified release. That alias is not currently managed as
-a project domain under the new `nova-os` project, so it may require an alias
-update after production deployment until the domain is moved in Vercel.
+`vercel.json` forwards `/api/search` to the retained `nova-os-legacy.vercel.app` service. Keep that route working while supported macOS installations depend on it. The legacy `/api/research` route is retained for older clients; NOVA OS 1.4.1 no longer sends AI Overview requests.

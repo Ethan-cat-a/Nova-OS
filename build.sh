@@ -16,7 +16,7 @@ KEY="$ROOT/.secrets/sparkle-ed25519.private"
 UPDATES="$ROOT/updates"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$ROOT/Info.plist")"
 BUILD_NUMBER="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$ROOT/Info.plist")"
-APPCAST_URL_PREFIX="https://raw.githubusercontent.com/Ethan-cat-a/Nova-OS/main/updates/"
+APPCAST_URL_PREFIX="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v$VERSION"
 UPDATER_ZIP="$UPDATES/Nova-OS-$VERSION-build$BUILD_NUMBER.zip"
 
 export SWIFT_MODULE_CACHE_PATH="$BUILD_DIR/SwiftModuleCache"
@@ -127,9 +127,10 @@ if [[ "$SIGN_SPARKLE" == true ]]; then
   cat > "$UPDATES/Nova OS $VERSION.html" <<HTML
 <h2>Nova OS $VERSION</h2>
 <ul>
-  <li>Nova Frost: macOS appearance-aware toolbar and tabs.</li>
-  <li>A calmer start page with favorites and a personalized greeting.</li>
-  <li>Improved light and dark Nova Search themes.</li>
+  <li>Removes AI Overview and its automatic server requests to reduce load on NOVA Intelligence.</li>
+  <li>NOVA Morph applies reversible, reviewed page styles locally.</li>
+  <li>NOVA Dimension adds a persistent canvas for website cards and notes, with up to four live previews.</li>
+  <li>Flow Spaces, search, pinned tabs, and Focus Reader remain available.</li>
 </ul>
 HTML
 
