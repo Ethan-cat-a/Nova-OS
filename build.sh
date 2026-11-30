@@ -129,6 +129,7 @@ if [[ "$SIGN_SPARKLE" == true ]]; then
 <ul>
   <li>Standardizes the macOS installer filename across the build and release download.</li>
   <li>Publishes the signed Sparkle update archive with the versioned GitHub release.</li>
+  <li>Adds an optional Google AI Overview link for the current search; NOVA Search remains the default.</li>
   <li>Retains NOVA Morph, NOVA Dimension, Flow Spaces, search, pinned tabs, and Focus Reader from 1.4.1.</li>
 </ul>
 HTML

@@ -22,12 +22,12 @@ NOVA OS is a native macOS browser built with WebKit. It brings NOVA Search, ever
 
 ## NOVA OS 1.4.2 — Packaging update
 
-This maintenance release standardizes the installer filename across the build and download links, and includes a signed Sparkle update archive on the versioned GitHub release. It retains the browser features introduced in 1.4.1:
+This maintenance release standardizes the installer filename across the build and download links, includes a signed Sparkle update archive on the versioned GitHub release, and adds an optional Google AI Overview link for the current query. NOVA Search remains the default; Google decides whether an AI Overview is available for a query. It retains the browser features introduced in 1.4.1:
 
 - **NOVA Morph** (`⌘⇧M`) applies reversible, reviewed page styles locally. Choose a preset or describe a supported change; no page content is sent to AI.
 - **NOVA Dimension** (`⌘⇧D`) gives each Space a persistent canvas for website cards and private notes. Load up to four temporary live previews at once.
 - **NOVA Flow** keeps up to eight named Spaces, persistent tabs, pinned and reorderable tabs, OmniSearch (`⌘K`), Visual Tab Gallery (`⌘⇧G`), and Focus Reader (`⌘⇧R`).
-- **NOVA Search** offers All, Images, Videos, and News. The address bar also opens websites and suggests recent destinations.
+- **NOVA Search** offers All, Images, Videos, and News. Its optional **Google AI Overview** link opens Google for the current query; NOVA Search stays the default, and Google decides when an overview appears. The address bar also opens websites and suggests recent destinations.
 
 ## Browse in your own rhythm
 

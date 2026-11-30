@@ -93,7 +93,7 @@ jobs:
             exit 1
           fi
           {
-            echo "NOVA OS $VERSION is a packaging maintenance release. It standardizes the macOS installer filename and publishes the signed Sparkle update archive with the versioned GitHub release."
+            echo "NOVA OS $VERSION standardizes the macOS installer filename, publishes the signed Sparkle archive with its GitHub release, and offers an optional Google AI Overview link from NOVA Search."
             echo ""
             echo "- Removes AI Overview cards, automatic AI requests, the preference toggle, and the native AI bridge."
             echo "- Regular web, image, video and news search remain available."
