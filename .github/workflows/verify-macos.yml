@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           if grep -inE 'novaResearch|nova-v8\.vercel\.app|requestOverview|AIOverviewsEnabled|novaRenderOverview' Sources/*.swift; then
-            echo "::error::AI Overview code must not be shipped in 1.4.1"
+            echo "::error::AI Overview code must remain disabled in this release"
             exit 1
           fi
           grep -q '/api/search?q=' Sources/NovaOSApp.swift
@@ -50,14 +50,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist)"
           test -f "dist/Nova-OS-Installer.pkg"
           test -d "dist/Nova OS.app"
-          /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "dist/Nova OS.app/Contents/Info.plist" | grep -x '1.4.1'
+          /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "dist/Nova OS.app/Contents/Info.plist" | grep -x "$VERSION"
           codesign --verify --deep --strict "dist/Nova OS.app"
       - name: Save beta installer for manual QA
         uses: actions/upload-artifact@v4
         with:
-          name: NOVA-OS-Dimension-1.4.1-macOS-Beta
+          name: NOVA-OS-macOS-Beta
           path: dist/Nova-OS-Installer.pkg
           if-no-files-found: error
           retention-days: 7

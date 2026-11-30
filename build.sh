@@ -127,10 +127,9 @@ if [[ "$SIGN_SPARKLE" == true ]]; then
   cat > "$UPDATES/Nova OS $VERSION.html" <<HTML
 <h2>Nova OS $VERSION</h2>
 <ul>
-  <li>Removes AI Overview and its automatic server requests to reduce load on NOVA Intelligence.</li>
-  <li>NOVA Morph applies reversible, reviewed page styles locally.</li>
-  <li>NOVA Dimension adds a persistent canvas for website cards and notes, with up to four live previews.</li>
-  <li>Flow Spaces, search, pinned tabs, and Focus Reader remain available.</li>
+  <li>Standardizes the macOS installer filename across the build and release download.</li>
+  <li>Publishes the signed Sparkle update archive with the versioned GitHub release.</li>
+  <li>Retains NOVA Morph, NOVA Dimension, Flow Spaces, search, pinned tabs, and Focus Reader from 1.4.1.</li>
 </ul>
 HTML
 

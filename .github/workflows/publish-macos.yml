@@ -59,7 +59,7 @@ jobs:
         run: |
           set -euo pipefail
           if grep -inE 'novaResearch|nova-v8\.vercel\.app|requestOverview|AIOverviewsEnabled|novaRenderOverview' Sources/*.swift; then
-            echo "::error::AI Overview code must not be shipped in 1.4.1"
+            echo "::error::AI Overview code must remain disabled in this release"
             exit 1
           fi
           grep -q '/api/search?q=' Sources/NovaOSApp.swift
@@ -93,7 +93,7 @@ jobs:
             exit 1
           fi
           {
-            echo "NOVA OS 1.4.1 temporarily removes AI Overview to reduce load on NOVA Intelligence servers."
+            echo "NOVA OS $VERSION is a packaging maintenance release. It standardizes the macOS installer filename and publishes the signed Sparkle update archive with the versioned GitHub release."
             echo ""
             echo "- Removes AI Overview cards, automatic AI requests, the preference toggle, and the native AI bridge."
             echo "- Regular web, image, video and news search remain available."
@@ -126,4 +126,4 @@ jobs:
               echo "**Manual install required:** The previous Sparkle signing key was not available in CI, so this release does not change the automatic-update feed."
             } >> release-notes.md
           fi
-          gh release create "$TAG" "${ASSETS[@]}" --target "$(git rev-parse HEAD)" --title "Nova OS $VERSION — Dimension" --notes-file release-notes.md
+          gh release create "$TAG" "${ASSETS[@]}" --target "$(git rev-parse HEAD)" --title "Nova OS $VERSION — Mac release" --notes-file release-notes.md

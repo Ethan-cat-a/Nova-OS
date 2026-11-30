@@ -5,14 +5,14 @@
   <p>
     <img src="https://img.shields.io/badge/macOS-13%2B-5967e8?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 13 or later" />
     <img src="https://img.shields.io/badge/Apple_Silicon-Intel-7654df?style=for-the-badge" alt="Apple Silicon and Intel" />
-    <img src="https://img.shields.io/badge/version-1.4.1-172146?style=for-the-badge" alt="Version 1.4.1" />
+    <img src="https://img.shields.io/badge/version-1.4.2-172146?style=for-the-badge" alt="Version 1.4.2" />
   </p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.4.1/Nova-OS-Installer.pkg"><strong>↓ Download NOVA OS 1.4.1</strong></a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.4.2/Nova-OS-Installer.pkg"><strong>↓ Download NOVA OS 1.4.2</strong></a>
     &nbsp; · &nbsp;
     <a href="https://nova-os-browser.vercel.app/">Official NOVA OS website</a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v1.4.1">Release notes</a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v1.4.2">Release notes</a>
   </p>
 </div>
 
@@ -20,9 +20,9 @@
 
 NOVA OS is a native macOS browser built with WebKit. It brings NOVA Search, everyday websites, and saved workspaces together in one app.
 
-## NOVA OS 1.4.1 — Dimension maintenance
+## NOVA OS 1.4.2 — Packaging update
 
-This release removes AI Overview and its automatic requests to reduce load on NOVA Intelligence. Web, image, video, and news search remain available. It retains the latest browser features:
+This maintenance release standardizes the installer filename across the build and download links, and includes a signed Sparkle update archive on the versioned GitHub release. It retains the browser features introduced in 1.4.1:
 
 - **NOVA Morph** (`⌘⇧M`) applies reversible, reviewed page styles locally. Choose a preset or describe a supported change; no page content is sent to AI.
 - **NOVA Dimension** (`⌘⇧D`) gives each Space a persistent canvas for website cards and private notes. Load up to four temporary live previews at once.
@@ -39,13 +39,13 @@ The built-in browser uses macOS WebKit; it does not add Google Chrome. It suppor
 
 ## Automatic updates
 
-NOVA OS 1.4.1 (build 13) includes a Sparkle-signed update archive. Sparkle verifies it with the public key embedded in the app. Existing installations that use the matching key can receive the update through the appcast feed.
+NOVA OS 1.4.2 (build 14) includes a Sparkle-signed update archive. Sparkle verifies it with the public key embedded in the app. Existing installations that use the matching key can receive the update through the appcast feed.
 
 The app bundle is ad-hoc code-signed. The installer package is not Developer ID signed or notarized, so macOS may require approval in **System Settings → Privacy & Security** when installing it.
 
 ## Install
 
-1. Download **NOVA OS 1.4.1** above.
+1. Download **NOVA OS 1.4.2** above.
 2. Open `Nova-OS-Installer.pkg` and follow the Installer steps.
 3. Find **NOVA OS** in `/Applications`.
 
