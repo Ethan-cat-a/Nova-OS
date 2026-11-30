@@ -144,6 +144,100 @@ enum FlowStore {
     }
 }
 
+/// A named, local snapshot of a research session. Trails preserve page names and URLs,
+/// never page contents, cookies, or WebKit snapshots.
+struct FlowTrail: Codable, Equatable, Identifiable {
+    var id: UUID
+    var name: String
+    var savedAt: Date
+    var tabs: [FlowTabState]
+    var selectedTabID: UUID?
+
+    init(id: UUID = UUID(), name: String, savedAt: Date = Date(), tabs: [FlowTabState], selectedTabID: UUID? = nil) {
+        self.id = id
+        self.name = name
+        self.savedAt = savedAt
+        self.tabs = tabs
+        self.selectedTabID = selectedTabID ?? tabs.first?.id
+    }
+
+    func normalized() -> FlowTrail? {
+        let cleanName = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(32))
+        guard !cleanName.isEmpty else { return nil }
+
+        var seenIDs: Set<UUID> = []
+        var cleanTabs: [FlowTabState] = []
+        for original in tabs.prefix(40) {
+            var tab = original
+            if !seenIDs.insert(tab.id).inserted { tab.id = UUID() }
+            tab.title = String(tab.title.prefix(150))
+            switch tab.kind {
+            case "home":
+                tab.value = nil
+            case "search":
+                guard let value = tab.value, !value.isEmpty, value.utf8.count <= 2048 else { continue }
+            case "website":
+                guard let raw = tab.value, let url = URL(string: raw),
+                      ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
+                      url.host != nil, raw.utf8.count <= 4096 else { continue }
+                tab.value = url.absoluteString
+            default:
+                continue
+            }
+            cleanTabs.append(tab)
+        }
+        guard !cleanTabs.isEmpty else { return nil }
+        let selected = cleanTabs.contains(where: { $0.id == selectedTabID }) ? selectedTabID : cleanTabs.first?.id
+        return FlowTrail(id: id, name: cleanName, savedAt: savedAt, tabs: FlowOrder.pinnedFirst(cleanTabs), selectedTabID: selected)
+    }
+}
+
+enum FlowTrailStore {
+    static let key = "NovaOS.FlowTrails.v1"
+
+    static var applicationSupportURL: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
+            .first?.appendingPathComponent("Nova OS", isDirectory: true)
+            .appendingPathComponent("flow-trails-v1.json")
+    }
+
+    private static func normalized(_ trails: [FlowTrail]) -> [FlowTrail] {
+        trails.prefix(40).compactMap { $0.normalized() }
+    }
+
+    static func load(from defaults: UserDefaults = .standard, fileURL: URL? = nil) -> [FlowTrail] {
+        if let fileURL,
+           let data = try? Data(contentsOf: fileURL, options: .mappedIfSafe),
+           data.count < 4_000_000,
+           let saved = try? JSONDecoder().decode([FlowTrail].self, from: data) {
+            return normalized(saved)
+        }
+        guard let data = defaults.data(forKey: key), data.count < 1_000_000,
+              let saved = try? JSONDecoder().decode([FlowTrail].self, from: data) else { return [] }
+        return normalized(saved)
+    }
+
+    @discardableResult
+    static func save(_ trails: [FlowTrail], to defaults: UserDefaults = .standard, fileURL: URL? = nil) -> Bool {
+        let clean = normalized(trails)
+        guard let data = try? JSONEncoder().encode(clean), data.count < 4_000_000 else { return false }
+        if let fileURL {
+            do {
+                try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
+                                                        withIntermediateDirectories: true)
+                try data.write(to: fileURL, options: .atomic)
+                if data.count < 1_000_000 { defaults.set(data, forKey: key) }
+                return true
+            } catch {
+                return false
+            }
+        }
+        guard data.count < 1_000_000 else { return false }
+        defaults.set(data, forKey: key)
+        return true
+    }
+}
+
 enum FlowOrder {
     static func pinnedFirst(_ items: [FlowTabState]) -> [FlowTabState] {
         items.filter(\.pinned) + items.filter { !$0.pinned }

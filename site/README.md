@@ -5,8 +5,8 @@ The official marketing and download site for **NOVA OS for macOS**.
 - **Vercel project:** `nova-os`, with `site/` as its root directory
 - **Public website:** [nova-os-browser.vercel.app](https://nova-os-browser.vercel.app/)
 - **GitHub:** `Ethan-cat-a/Nova-OS/site`
-- **Current release:** [NOVA OS 1.4.2 installer](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.4.2/Nova-OS-Installer.pkg)
-- **Release notes:** [NOVA OS 1.4.2](https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v1.4.2)
+- **Current release:** [NOVA OS 1.4.3 installer](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.4.3/Nova-OS-Installer.pkg)
+- **Release notes:** [NOVA OS 1.4.3](https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v1.4.3)
 
 The site uses semantic HTML, CSS, and plain JavaScript. It includes accessible mobile navigation, light/dark/automatic appearance preferences, reduced-motion support, scroll reveals, an interactive concept preview, and working search and download links.
 

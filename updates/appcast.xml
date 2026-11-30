@@ -6,19 +6,19 @@
     <description>Updates for Nova OS for Mac</description>
     <language>en</language>
     <item>
-      <title>Nova OS 1.4.2</title>
-      <pubDate>Mon, 30 Nov 2026 11:00:38 +0800</pubDate>
-      <sparkle:version>14</sparkle:version>
-      <sparkle:shortVersionString>1.4.2</sparkle:shortVersionString>
+      <title>Nova OS 1.4.3</title>
+      <pubDate>Mon, 30 Nov 2026 20:56:01 +0800</pubDate>
+      <sparkle:version>15</sparkle:version>
+      <sparkle:shortVersionString>1.4.3</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Nova OS 1.4.2</h2>
+      <description><![CDATA[<h2>Nova OS 1.4.3</h2>
 <ul>
-  <li>Standardizes the macOS installer filename across the build and release download.</li>
-  <li>Publishes the signed Sparkle update archive with the versioned GitHub release.</li>
-  <li>Adds an optional Google AI Overview link for the current search; NOVA Search remains the default.</li>
-  <li>Retains NOVA Morph, NOVA Dimension, Flow Spaces, search, pinned tabs, and Focus Reader from 1.4.1.</li>
+  <li>Save a Space as a NOVA Trail and reopen its pages later; Trail names and addresses stay on this Mac.</li>
+  <li>Compare two open web pages side by side in a dedicated NOVA window.</li>
+  <li>Open the NOVA Command Bar from the toolbar or with Command-K to find tabs and run Trail or Compare actions.</li>
+  <li>Keeps NOVA Search, the optional Google AI Overview link, NOVA Morph, NOVA Dimension, Spaces, and Focus Reader.</li>
 </ul>]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.4.2/Nova-OS-1.4.2-build14.zip" length="3330278" type="application/octet-stream" sparkle:edSignature="TtBI+U3mt3wkFaiOcN/JbM4r7ziemeo6FrFKy608MP7jvuVA+BfD7+8roGZoH25DI+oog6/ZdDj/B1zyzNEGAQ==" />
+      <enclosure url="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.4.3/Nova-OS-1.4.3-build15.zip" length="3383506" type="application/octet-stream" sparkle:edSignature="yGKiaOMQO6ZOgO01x/T16LRe30vKgwD0yv4N0teAr8EIy+VcnMaLwyhVLhEjUrWN39RkxJmW4Bq18xQWXITJDQ==" />
     </item>
   </channel>
 </rss>

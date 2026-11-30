@@ -266,3 +266,298 @@ final class FlowReaderController: NSObject {
         textView?.font = .systemFont(ofSize: fontSize)
     }
 }
+
+/// A compact library of saved research sessions. Trails contain tab labels and URLs only.
+@MainActor
+final class FlowTrailsController: NSObject {
+    private var panel: NSPanel?
+    private var onOpen: ((UUID) -> Void)?
+    private var onDelete: ((UUID) -> Void)?
+    private var trailIDs: [String: UUID] = [:]
+
+    func show(trails: [FlowTrail], onOpen: @escaping (UUID) -> Void, onDelete: @escaping (UUID) -> Void) {
+        self.onOpen = onOpen
+        self.onDelete = onDelete
+        panel?.close()
+        trailIDs.removeAll()
+
+        let window = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 660, height: 560),
+            styleMask: [.titled, .closable, .resizable],
+            backing: .buffered, defer: false
+        )
+        window.title = "NOVA Trails"
+        window.minSize = NSSize(width: 500, height: 380)
+        window.isReleasedWhenClosed = false
+        window.appearance = nil
+
+        let shell = NSView()
+        let content = NSStackView()
+        content.orientation = .vertical
+        content.alignment = .width
+        content.distribution = .fill
+        content.spacing = 10
+        content.translatesAutoresizingMaskIntoConstraints = false
+        shell.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: shell.leadingAnchor, constant: 22),
+            content.trailingAnchor.constraint(equalTo: shell.trailingAnchor, constant: -22),
+            content.topAnchor.constraint(equalTo: shell.topAnchor, constant: 22),
+            content.bottomAnchor.constraint(equalTo: shell.bottomAnchor, constant: -20)
+        ])
+
+        let heading = NSTextField(labelWithString: "YOUR RESEARCH, READY WHEN YOU ARE")
+        heading.font = .systemFont(ofSize: 11, weight: .semibold)
+        heading.textColor = .secondaryLabelColor
+        content.addArrangedSubview(heading)
+
+        let subtitle = NSTextField(wrappingLabelWithString: "Trails save page names and addresses on this Mac, so you can return to a topic later.")
+        subtitle.font = .systemFont(ofSize: 12)
+        subtitle.textColor = .secondaryLabelColor
+        content.addArrangedSubview(subtitle)
+
+        let scroll = NSScrollView()
+        scroll.hasVerticalScroller = true
+        scroll.drawsBackground = false
+        scroll.borderType = .noBorder
+
+        let rows = NSStackView()
+        rows.orientation = .vertical
+        rows.alignment = .width
+        rows.distribution = .fill
+        rows.spacing = 8
+        rows.edgeInsets = NSEdgeInsets(top: 8, left: 2, bottom: 8, right: 2)
+        rows.translatesAutoresizingMaskIntoConstraints = false
+        scroll.documentView = rows
+        content.addArrangedSubview(scroll)
+
+        if trails.isEmpty {
+            let empty = NSTextField(wrappingLabelWithString: "No Trails saved yet. Use Spaces → Save Current Space as Trail to keep a set of pages for later.")
+            empty.font = .systemFont(ofSize: 13)
+            empty.textColor = .tertiaryLabelColor
+            rows.addArrangedSubview(empty)
+        } else {
+            let dateFormatter = RelativeDateTimeFormatter()
+            dateFormatter.unitsStyle = .short
+            for trail in trails {
+                let row = NSStackView()
+                row.orientation = .horizontal
+                row.alignment = .centerY
+                row.distribution = .fill
+                row.spacing = 12
+
+                let labels = NSStackView()
+                labels.orientation = .vertical
+                labels.alignment = .leading
+                labels.spacing = 3
+                labels.setContentHuggingPriority(.defaultLow, for: .horizontal)
+
+                let title = NSTextField(labelWithString: trail.name)
+                title.font = .systemFont(ofSize: 14, weight: .semibold)
+                title.lineBreakMode = .byTruncatingTail
+                labels.addArrangedSubview(title)
+
+                let detail = NSTextField(labelWithString: "\(trail.tabs.count) pages  ·  saved \(dateFormatter.localizedString(for: trail.savedAt, relativeTo: Date()))")
+                detail.font = .systemFont(ofSize: 11)
+                detail.textColor = .secondaryLabelColor
+                labels.addArrangedSubview(detail)
+                row.addArrangedSubview(labels)
+
+                let add = NSButton(title: "Add to Space", target: self, action: #selector(addTrail(_:)))
+                add.bezelStyle = .rounded
+                add.toolTip = "Add these pages to the current Space"
+                let token = UUID().uuidString
+                add.identifier = NSUserInterfaceItemIdentifier(token)
+                trailIDs[token] = trail.id
+                row.addArrangedSubview(add)
+
+                let remove = NSButton(
+                    image: NSImage(systemSymbolName: "trash", accessibilityDescription: "Delete Trail") ?? NSImage(),
+                    target: self, action: #selector(deleteTrail(_:))
+                )
+                remove.bezelStyle = .inline
+                remove.toolTip = "Delete this Trail"
+                let removeToken = UUID().uuidString
+                remove.identifier = NSUserInterfaceItemIdentifier(removeToken)
+                trailIDs[removeToken] = trail.id
+                row.addArrangedSubview(remove)
+
+                rows.addArrangedSubview(row)
+                let separator = NSBox()
+                separator.boxType = .separator
+                rows.addArrangedSubview(separator)
+            }
+        }
+
+        window.contentView = shell
+        panel = window
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @objc private func addTrail(_ sender: NSButton) {
+        guard let token = sender.identifier?.rawValue, let id = trailIDs[token] else { return }
+        panel?.close()
+        onOpen?(id)
+    }
+
+    @objc private func deleteTrail(_ sender: NSButton) {
+        guard let token = sender.identifier?.rawValue, let id = trailIDs[token] else { return }
+        panel?.close()
+        onDelete?(id)
+    }
+}
+
+struct FlowCompareItem {
+    let id: UUID
+    let title: String
+    let url: URL
+}
+
+/// Side-by-side WebKit previews of pages already open in NOVA.
+@MainActor
+final class FlowCompareController: NSObject, WKNavigationDelegate {
+    private var panel: NSPanel?
+    private var pages: [FlowCompareItem] = []
+    private var selectedIDs: [UUID] = []
+    private var pickers: [NSPopUpButton] = []
+    private var webViews: [WKWebView] = []
+    private var isChangingSelection = false
+
+    func show(pages: [FlowCompareItem], primaryID: UUID?) {
+        guard pages.count >= 2 else { return }
+        self.pages = pages
+        panel?.close()
+
+        let primaryIndex = pages.firstIndex(where: { $0.id == primaryID }) ?? 0
+        let secondaryIndex = pages.indices.first(where: { $0 != primaryIndex }) ?? 1
+        selectedIDs = [pages[primaryIndex].id, pages[secondaryIndex].id]
+        pickers.removeAll()
+        webViews.removeAll()
+
+        let window = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 1160, height: 760),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered, defer: false
+        )
+        window.title = "NOVA Compare"
+        window.minSize = NSSize(width: 740, height: 480)
+        window.isReleasedWhenClosed = false
+        window.appearance = nil
+
+        let shell = NSView()
+        let content = NSStackView()
+        content.orientation = .vertical
+        content.alignment = .width
+        content.distribution = .fill
+        content.spacing = 12
+        content.translatesAutoresizingMaskIntoConstraints = false
+        shell.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: shell.leadingAnchor, constant: 20),
+            content.trailingAnchor.constraint(equalTo: shell.trailingAnchor, constant: -20),
+            content.topAnchor.constraint(equalTo: shell.topAnchor, constant: 18),
+            content.bottomAnchor.constraint(equalTo: shell.bottomAnchor, constant: -18)
+        ])
+
+        let heading = NSTextField(labelWithString: "NOVA COMPARE")
+        heading.font = .systemFont(ofSize: 11, weight: .semibold)
+        heading.textColor = .secondaryLabelColor
+        content.addArrangedSubview(heading)
+
+        let pickerRow = NSStackView()
+        pickerRow.orientation = .horizontal
+        pickerRow.alignment = .centerY
+        pickerRow.distribution = .fillEqually
+        pickerRow.spacing = 16
+        for index in 0..<2 {
+            let side = NSStackView()
+            side.orientation = .vertical
+            side.alignment = .width
+            side.spacing = 5
+            let label = NSTextField(labelWithString: index == 0 ? "PAGE ONE" : "PAGE TWO")
+            label.font = .systemFont(ofSize: 10, weight: .semibold)
+            label.textColor = .secondaryLabelColor
+            side.addArrangedSubview(label)
+
+            let picker = NSPopUpButton(frame: .zero, pullsDown: false)
+            picker.tag = index
+            picker.target = self
+            picker.action = #selector(changeComparedPage(_:))
+            for page in pages {
+                picker.addItem(withTitle: String(page.title.prefix(70)))
+                picker.lastItem?.representedObject = page.id.uuidString
+            }
+            selectPage(pageID: selectedIDs[index], in: picker)
+            pickers.append(picker)
+            side.addArrangedSubview(picker)
+            pickerRow.addArrangedSubview(side)
+        }
+        content.addArrangedSubview(pickerRow)
+
+        let columns = NSStackView()
+        columns.orientation = .horizontal
+        columns.alignment = .width
+        columns.distribution = .fillEqually
+        columns.spacing = 10
+        for _ in pages.prefix(2) {
+            let configuration = WKWebViewConfiguration()
+            configuration.websiteDataStore = .default()
+            let webView = WKWebView(frame: .zero, configuration: configuration)
+            webView.navigationDelegate = self
+            webViews.append(webView)
+            columns.addArrangedSubview(webView)
+        }
+        content.addArrangedSubview(columns)
+
+        window.contentView = shell
+        panel = window
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        loadPage(at: 0)
+        loadPage(at: 1)
+    }
+
+    private func selectPage(pageID: UUID, in picker: NSPopUpButton) {
+        guard let item = picker.itemArray.first(where: { ($0.representedObject as? String) == pageID.uuidString }) else { return }
+        picker.select(item)
+    }
+
+    @objc private func changeComparedPage(_ sender: NSPopUpButton) {
+        guard !isChangingSelection, (0..<2).contains(sender.tag),
+              let rawID = sender.selectedItem?.representedObject as? String,
+              let id = UUID(uuidString: rawID), selectedIDs.count == 2 else { return }
+        let index = sender.tag
+        let other = 1 - index
+        isChangingSelection = true
+        if id == selectedIDs[other] {
+            selectedIDs[other] = selectedIDs[index]
+            selectPage(pageID: selectedIDs[other], in: pickers[other])
+            loadPage(at: other)
+        }
+        selectedIDs[index] = id
+        isChangingSelection = false
+        loadPage(at: index)
+    }
+
+    private func loadPage(at index: Int) {
+        guard selectedIDs.indices.contains(index), webViews.indices.contains(index),
+              let page = pages.first(where: { $0.id == selectedIDs[index] }) else { return }
+        webViews[index].load(URLRequest(url: page.url))
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        guard let url = navigationAction.request.url,
+              ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
+            decisionHandler(.cancel)
+            return
+        }
+        decisionHandler(.allow)
+    }
+}

@@ -49,13 +49,13 @@ final class OrbitCommandPaletteController: NSObject, NSSearchFieldDelegate {
             content.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -14)
         ])
 
-        let heading = NSTextField(labelWithString: "NOVA ORBIT  /  COMMANDS")
+        let heading = NSTextField(labelWithString: "NOVA COMMAND BAR")
         heading.font = .systemFont(ofSize: 10, weight: .semibold)
         heading.textColor = .secondaryLabelColor
         content.addArrangedSubview(heading)
 
         let search = NSSearchField()
-        search.placeholderString = "Search tabs, bookmarks, history, commands"
+        search.placeholderString = "Search tabs, bookmarks, history, or type a command"
         search.font = .systemFont(ofSize: 14)
         search.delegate = self
         search.target = self

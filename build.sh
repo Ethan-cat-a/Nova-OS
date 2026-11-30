@@ -127,10 +127,10 @@ if [[ "$SIGN_SPARKLE" == true ]]; then
   cat > "$UPDATES/Nova OS $VERSION.html" <<HTML
 <h2>Nova OS $VERSION</h2>
 <ul>
-  <li>Standardizes the macOS installer filename across the build and release download.</li>
-  <li>Publishes the signed Sparkle update archive with the versioned GitHub release.</li>
-  <li>Adds an optional Google AI Overview link for the current search; NOVA Search remains the default.</li>
-  <li>Retains NOVA Morph, NOVA Dimension, Flow Spaces, search, pinned tabs, and Focus Reader from 1.4.1.</li>
+  <li>Save a Space as a NOVA Trail and reopen its pages later; Trail names and addresses stay on this Mac.</li>
+  <li>Compare two open web pages side by side in a dedicated NOVA window.</li>
+  <li>Open the NOVA Command Bar from the toolbar or with Command-K to find tabs and run Trail or Compare actions.</li>
+  <li>Keeps NOVA Search, the optional Google AI Overview link, NOVA Morph, NOVA Dimension, Spaces, and Focus Reader.</li>
 </ul>
 HTML
 

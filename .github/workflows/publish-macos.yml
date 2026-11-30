@@ -93,7 +93,7 @@ jobs:
             exit 1
           fi
           {
-            echo "NOVA OS $VERSION standardizes the macOS installer filename, publishes the signed Sparkle archive with its GitHub release, and offers an optional Google AI Overview link from NOVA Search."
+            echo "NOVA OS $VERSION adds NOVA Trails for saved research sessions, Compare View for side-by-side web pages, and a toolbar-accessible NOVA Command Bar."
             echo ""
             echo "- Removes AI Overview cards, automatic AI requests, the preference toggle, and the native AI bridge."
             echo "- Regular web, image, video and news search remain available."
@@ -101,7 +101,10 @@ jobs:
             echo "- NOVA Dimension (Command-Shift-D): persistent zoomable workspace canvas with movable website and note cards."
             echo "- Import tabs or add website URLs; activate up to four live isolated web previews."
             echo "- Each Space has its own saved canvas; notes and positions stay on the Mac."
-            echo "- Retains Flow features: OmniSearch, Spaces, gallery, pinned tabs, and Focus Reader."
+            echo "- Saves Trail tab names and addresses locally; add saved pages back to the current Space."
+            echo "- Compare two open websites side by side in a dedicated window (Command-Shift-C)."
+            echo "- Opens NOVA Command Bar from the toolbar or Command-K; search tabs, bookmarks, history, and run Trail or Compare actions."
+            echo "- Retains Flow features: Spaces, gallery, pinned tabs, and Focus Reader."
             echo "- Workspace backup, migration, and resilient NOVA Search endpoints."
             echo ""
             echo "**Note:** This build is ad-hoc signed rather than Apple Developer ID notarized."

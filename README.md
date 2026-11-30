@@ -5,14 +5,14 @@
   <p>
     <img src="https://img.shields.io/badge/macOS-13%2B-5967e8?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 13 or later" />
     <img src="https://img.shields.io/badge/Apple_Silicon-Intel-7654df?style=for-the-badge" alt="Apple Silicon and Intel" />
-    <img src="https://img.shields.io/badge/version-1.4.2-172146?style=for-the-badge" alt="Version 1.4.2" />
+    <img src="https://img.shields.io/badge/version-1.4.3-172146?style=for-the-badge" alt="Version 1.4.3" />
   </p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.4.2/Nova-OS-Installer.pkg"><strong>↓ Download NOVA OS 1.4.2</strong></a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.4.3/Nova-OS-Installer.pkg"><strong>↓ Download NOVA OS 1.4.3</strong></a>
     &nbsp; · &nbsp;
     <a href="https://nova-os-browser.vercel.app/">Official NOVA OS website</a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v1.4.2">Release notes</a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v1.4.3">Release notes</a>
   </p>
 </div>
 
@@ -20,13 +20,14 @@
 
 NOVA OS is a native macOS browser built with WebKit. It brings NOVA Search, everyday websites, and saved workspaces together in one app.
 
-## NOVA OS 1.4.2 — Packaging update
+## NOVA OS 1.4.3 — Trails and Compare
 
-This maintenance release standardizes the installer filename across the build and download links, includes a signed Sparkle update archive on the versioned GitHub release, and adds an optional Google AI Overview link for the current query. NOVA Search remains the default; Google decides whether an AI Overview is available for a query. It retains the browser features introduced in 1.4.1:
+NOVA OS 1.4.3 adds three connected ways to move through research: save a Space as a Trail, compare open web pages side by side, and reach browser actions from the NOVA Command Bar. Trails keep their tab names and addresses on this Mac; they do not save page contents.
 
 - **NOVA Morph** (`⌘⇧M`) applies reversible, reviewed page styles locally. Choose a preset or describe a supported change; no page content is sent to AI.
 - **NOVA Dimension** (`⌘⇧D`) gives each Space a persistent canvas for website cards and private notes. Load up to four temporary live previews at once.
-- **NOVA Flow** keeps up to eight named Spaces, persistent tabs, pinned and reorderable tabs, OmniSearch (`⌘K`), Visual Tab Gallery (`⌘⇧G`), and Focus Reader (`⌘⇧R`).
+- **NOVA Flow** keeps up to eight named Spaces, persistent tabs, pinned and reorderable tabs, and Visual Tab Gallery (`⌘⇧G`). Save a Space as a **NOVA Trail**, then add its tabs back later. Compare two open sites side by side (`⌘⇧C`).
+- **NOVA Command Bar** (`⌘K`) searches tabs, bookmarks, history, and commands. Open it from the new toolbar button or run Trail and Compare actions from it.
 - **NOVA Search** offers All, Images, Videos, and News. Its optional **Google AI Overview** link opens Google for the current query; NOVA Search stays the default, and Google decides when an overview appears. The address bar also opens websites and suggests recent destinations.
 
 ## Browse in your own rhythm
@@ -39,13 +40,13 @@ The built-in browser uses macOS WebKit; it does not add Google Chrome. It suppor
 
 ## Automatic updates
 
-NOVA OS 1.4.2 (build 14) includes a Sparkle-signed update archive. Sparkle verifies it with the public key embedded in the app. Existing installations that use the matching key can receive the update through the appcast feed.
+NOVA OS 1.4.3 (build 15) includes a Sparkle-signed update archive. Sparkle verifies it with the public key embedded in the app. Existing installations that use the matching key can receive the update through the appcast feed.
 
 The app bundle is ad-hoc code-signed. The installer package is not Developer ID signed or notarized, so macOS may require approval in **System Settings → Privacy & Security** when installing it.
 
 ## Install
 
-1. Download **NOVA OS 1.4.2** above.
+1. Download **NOVA OS 1.4.3** above.
 2. Open `Nova-OS-Installer.pkg` and follow the Installer steps.
 3. Find **NOVA OS** in `/Applications`.
 
