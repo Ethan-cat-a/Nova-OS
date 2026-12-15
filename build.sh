@@ -12,7 +12,7 @@ ICONSET="$BUILD_DIR/AppIcon.iconset"
 ICON_PNG="$BUILD_DIR/AppIcon-1024.png"
 ICON_ICNS="$BUILD_DIR/AppIcon.icns"
 KEY="$ROOT/.secrets/sparkle-ed25519.private"
-UPDATES="$ROOT/updates"
+UPDATES="${VAELTRIO_UPDATES_DIR:-$ROOT/updates}"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$ROOT/Info.plist")"
 BUILD_NUMBER="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$ROOT/Info.plist")"
 APPCAST_URL_PREFIX="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v$VERSION"
@@ -125,10 +125,9 @@ if [[ "$SIGN_SPARKLE" == true ]]; then
   cat > "$UPDATES/Vaeltrio $VERSION.html" <<HTML
 <h2>Vaeltrio $VERSION</h2>
 <ul>
-  <li>Save a Space as a Vaeltrio Trail and reopen its pages later; Trail names and addresses stay on this Mac.</li>
-  <li>Compare two open web pages side by side in a dedicated Vaeltrio window.</li>
-  <li>Open the Vaeltrio Command Bar from the toolbar or with Command-K to find tabs and run Trail or Compare actions.</li>
-  <li>Keeps Vaeltrio Search, the optional Google AI Overview link, Vaeltrio Morph, Vaeltrio Dimension, Spaces, and Focus Reader.</li>
+  <li>Search recent pages by title, domain, date and color with Memory Map.</li>
+  <li>Make Study Mode cards and notes from an article or selected text.</li>
+  <li>Track changes to public page sections with Watchlist while Vaeltrio is running.</li>
 </ul>
 HTML
 

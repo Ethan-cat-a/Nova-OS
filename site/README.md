@@ -5,8 +5,8 @@ The marketing and download site for **Vaeltrio**, a native WebKit browser for ma
 - **Vercel project:** `nova-os`, with `site/` as its root directory
 - **Current website address:** [nova-os-browse.vercel.app](https://nova-os-browse.vercel.app/)
 - **Source repository:** `Ethan-cat-a/Nova-OS` (the existing public repo and updater URLs remain in place during the rebrand)
-- **Current public build:** [Vaeltrio 1.5.0 installer](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.5.0/Vaeltrio-Installer.pkg)
-- **Release notes:** [Vaeltrio 1.5.0](https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v1.5.0)
+- **Current public build:** [Vaeltrio 1.7.0 installer](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.7.0/Vaeltrio-Installer.pkg)
+- **Release notes:** [Vaeltrio 1.7.0](https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v1.7.0)
 
 The site uses semantic HTML, CSS, and plain JavaScript. It includes accessible mobile navigation, light/dark/automatic appearance preferences, reduced-motion support, scroll reveals, an interactive concept preview, and working search and download links.
 

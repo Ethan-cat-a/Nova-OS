@@ -6,19 +6,18 @@
     <description>Updates for Vaeltrio for Mac</description>
     <language>en</language>
     <item>
-      <title>Vaeltrio 1.5.0</title>
-      <pubDate>Tue, 15 Dec 2026 14:49:11 +0800</pubDate>
-      <sparkle:version>16</sparkle:version>
-      <sparkle:shortVersionString>1.5.0</sparkle:shortVersionString>
+      <title>Vaeltrio 1.7.0</title>
+      <pubDate>Tue, 15 Dec 2026 18:52:46 +0800</pubDate>
+      <sparkle:version>18</sparkle:version>
+      <sparkle:shortVersionString>1.7.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Vaeltrio 1.5.0</h2>
+      <description><![CDATA[<h2>Vaeltrio 1.7.0</h2>
 <ul>
-  <li>Save a Space as a Vaeltrio Trail and reopen its pages later; Trail names and addresses stay on this Mac.</li>
-  <li>Compare two open web pages side by side in a dedicated Vaeltrio window.</li>
-  <li>Open the Vaeltrio Command Bar from the toolbar or with Command-K to find tabs and run Trail or Compare actions.</li>
-  <li>Keeps Vaeltrio Search, the optional Google AI Overview link, Vaeltrio Morph, Vaeltrio Dimension, Spaces, and Focus Reader.</li>
+  <li>Search recent pages by title, domain, date and color with Memory Map.</li>
+  <li>Make Study Mode cards and notes from an article or selected text.</li>
+  <li>Track changes to public page sections with Watchlist while Vaeltrio is running.</li>
 </ul>]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.5.0/Vaeltrio-1.5.0-build16.zip" length="2730561" type="application/octet-stream" sparkle:edSignature="LxrAodmyN+7zeP1DKQFqEskkDbZbCDsUR8nI4IcHxsGcGqGiFpQWS1f5+FipskTKQus2J+E0ipOUsr3vprcXCg==" />
+      <enclosure url="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.7.0/Vaeltrio-1.7.0-build18.zip" length="3039446" type="application/octet-stream" sparkle:edSignature="CMtva2R6bVuyh/VbW7oJaKTGFJW3zAP7+FfWyqjMXe0gGw0zjg+hQA/tiDPsz3tLSuGaE1MKCnSHSFD5EWwfAQ==" />
     </item>
   </channel>
 </rss>

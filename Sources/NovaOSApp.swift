@@ -3,7 +3,7 @@ import Sparkle
 import WebKit
 
 private enum NovaOS {
-    static let homeURL = URL(string: "https://nova-os-browser.vercel.app/")!
+    static let homeURL = URL(string: "https://nova-os-browse.vercel.app/")!
     static let appName = "Vaeltrio"
     static let newTabHTML = #"""
     <!doctype html>
@@ -43,7 +43,9 @@ private enum NovaOS {
         * { box-sizing: border-box; }
         body {
           margin: 0; min-height: 100vh; display: grid; place-items: center;
-          background: var(--background); color: var(--foreground);
+          background: radial-gradient(ellipse at 47% 10%, rgba(113,110,248,.16), transparent 54%),
+                      radial-gradient(ellipse at 100% 85%, rgba(53,190,181,.09), transparent 47%), var(--background);
+          color: var(--foreground);
           padding: 46px 24px; -webkit-font-smoothing: antialiased;
         }
         main { width: min(650px,100%); text-align: center; margin-top: -4vh; }
@@ -51,7 +53,7 @@ private enum NovaOS {
           display: grid; place-items: center; width: 54px; height: 54px;
           margin: 0 auto 20px; border-radius: 17px;
           color: #fff; font-size: 27px;
-          background: linear-gradient(145deg,#8da3f2,#727fdd);
+          background: linear-gradient(145deg,#799cf7,#3e55c7 50%,#151d3b);
           box-shadow: 0 10px 30px rgba(100,120,216,.18);
         }
         .eyebrow { margin: 0; color: var(--secondary); font-size: 11px; font-weight: 650; letter-spacing: .14em; }
@@ -79,17 +81,22 @@ private enum NovaOS {
         .favorite:hover, .favorite:focus-visible { background: var(--tile); border-color: var(--border); transform: translateY(-2px); outline: none; }
         .tile { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 4px 18px rgba(0,0,0,.025); font-size: 22px; font-weight: 650; }
         .tile.nova { color: #7588e0; }.tile.youtube { color: #f04c4c; }.tile.github { color: var(--foreground); }.tile.wiki { font-family: Georgia, serif; color: var(--foreground); }
-        footer { margin-top: 38px; color: var(--muted); font-size: 11px; }
+        footer { margin-top: 38px; color: var(--secondary); font-size: 12px; display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
+        kbd { font: 500 12px system-ui; color: var(--foreground); padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--tile); margin-right: 4px; }
         @media (max-width: 500px) { main { margin-top: 0; } .favorites { gap: 4px; } .tile { width: 50px; height: 50px; } .shortcut { display: none; } }
         @media (prefers-reduced-motion: reduce) { .favorite { transition: none; } }
       </style>
     </head>
     <body>
       <main>
-        <div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="40" height="40" fill="none"><ellipse cx="32" cy="32" rx="27" ry="12" transform="rotate(-28 32 32)" stroke="#e2d5ff" stroke-width="3"/><path d="M32 7c3.5 17 7.5 21.5 25 25-17.5 3.5-21.5 8-25 25-3.5-17-7.5-21.5-25-25C24.5 28.5 28.5 24 32 7Z" fill="white"/><path d="M8 42c12 12 38 2 48-16" stroke="#fff" stroke-opacity=".9" stroke-width="3" stroke-linecap="round"/></svg></div>
+        <div class="mark" aria-hidden="true"><svg viewBox="0 0 512 512" width="54" height="54" fill="none">
+          <ellipse cx="256" cy="258" rx="204" ry="92" transform="rotate(-28 256 258)" stroke="#9befe0" stroke-opacity=".45" stroke-width="6"/>
+          <path d="M145 187c36 72 74 147 111 183 37-36 75-111 111-183" stroke="white" stroke-linejoin="round" stroke-width="26"/>
+          <circle cx="145" cy="187" r="23" fill="#a5f5e7"/><circle cx="367" cy="187" r="23" fill="#dde3ff"/><circle cx="256" cy="370" r="23" fill="white"/>
+        </svg></div>
         <p class="eyebrow">Vaeltrio</p>
         <h1 id="greeting">A better place to explore.</h1>
-        <p class="subtitle">Your web, thoughtfully organized.</p>
+        <p class="subtitle">Where will you go next?</p>
         <form id="search" role="search">
           <span class="search-icon" aria-hidden="true">⌕</span>
           <input id="query" aria-label="Search Vaeltrio or enter a website" placeholder="Search or enter a website" autofocus autocomplete="off">
@@ -97,12 +104,12 @@ private enum NovaOS {
         </form>
         <p class="section-heading">Favorites</p>
         <nav class="favorites" aria-label="Favorite websites">
-          <a class="favorite" href="https://nova-os-browser.vercel.app/"><span class="tile nova">V</span><span>Vaeltrio</span></a>
+          <a class="favorite" href="https://nova-os-browse.vercel.app/"><span class="tile nova">V</span><span>Vaeltrio</span></a>
           <a class="favorite" href="https://www.youtube.com/"><span class="tile youtube">▶</span><span>YouTube</span></a>
           <a class="favorite" href="https://github.com/"><span class="tile github">⌘</span><span>GitHub</span></a>
           <a class="favorite" href="https://en.wikipedia.org/"><span class="tile wiki">W</span><span>Wikipedia</span></a>
         </nav>
-        <footer>Designed for a quieter way to browse.</footer>
+        <footer><span><kbd>⌥ Hover</kbd> Preview link</span><span><kbd>⇧⌘H</kbd> Rabbit Holes</span><span><kbd>⇧⌘T</kbd> Tab Rewind</span></footer>
       </main>
       <script>
         const hour = new Date().getHours();
@@ -273,9 +280,9 @@ private final class FrostTabStackView: NSStackView {
         super.draw(dirtyRect)
         let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 9, yRadius: 9)
         if isActiveTab {
-            NSColor.controlAccentColor.withAlphaComponent(0.14).setFill()
-            shape.fill()
-            NSColor.controlAccentColor.withAlphaComponent(0.20).setStroke()
+            NSGradient(starting: NSColor.systemIndigo.withAlphaComponent(0.22),
+                       ending: NSColor.systemPurple.withAlphaComponent(0.10))?.draw(in: shape, angle: 12)
+            NSColor.systemIndigo.withAlphaComponent(0.32).setStroke()
             shape.lineWidth = 1
             shape.stroke()
         } else {
@@ -288,7 +295,15 @@ private final class FrostTabStackView: NSStackView {
 @MainActor
 private final class BrowserTab {
     let id: UUID
-    let webView: WKWebView
+    var loadedView: WKWebView?
+    var webView: WKWebView {
+        guard let loadedView else { preconditionFailure("Load a tab before using its web view") }
+        return loadedView
+    }
+    var visitID: UUID?
+    var pageURL: URL? {
+        loadedView?.url ?? (sessionEntry.kind == .website ? sessionEntry.value.flatMap(URL.init(string:)) : nil)
+    }
     let button: NSButton
     let closeButton: NSButton
     let itemView: FrostTabStackView
@@ -301,9 +316,8 @@ private final class BrowserTab {
     var faviconURLString: String?
     var faviconRequestID: UUID?
 
-    init(id: UUID, webView: WKWebView, button: NSButton, closeButton: NSButton, itemView: FrostTabStackView, sessionEntry: SessionEntry) {
+    init(id: UUID, button: NSButton, closeButton: NSButton, itemView: FrostTabStackView, sessionEntry: SessionEntry) {
         self.id = id
-        self.webView = webView
         self.button = button
         self.closeButton = closeButton
         self.itemView = itemView
@@ -328,6 +342,7 @@ private struct HistoryEntry: Codable {
     var id: UUID
     var title: String
     var sessionEntry: SessionEntry
+    var color: String? = nil
     var visitedAt: Date
 }
 
@@ -397,8 +412,19 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var pendingSessionSave: DispatchWorkItem?
     private var orbitPalette: OrbitCommandPaletteController?
     private var orbitFinder: OrbitFindController?
-    private var recentlyClosedTabs: [SessionEntry] = []
-    private var recentlyClosedBySpace: [UUID: [SessionEntry]] = [:]
+    private struct ClosedTab {
+        let entry: SessionEntry
+        let state: Any?
+        let pinned: Bool
+        let visitID: UUID?
+    }
+    private let ghost = GhostPreview()
+    private var trees: [UUID: DiscoveryTree] = [:]
+    private let intelligence = Intelligence()
+    private var intelligenceButton: NSButton!
+    private var treeButton: NSButton!
+    private var recentlyClosedTabs: [ClosedTab] = []
+    private var recentlyClosedBySpace: [UUID: [ClosedTab]] = [:]
     private var hasShownSpaceSaveFailure = false
     private var flowState = FlowState.fresh()
     private var savedTrails: [FlowTrail] = []
@@ -420,6 +446,22 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         configureMenu()
         createWindow()
         restoreSession()
+        intelligence.source = { [weak self] in self?.selectedTab?.loadedView }
+        intelligence.open = { [weak self] url in
+            guard let self, ["https", "http"].contains(url.scheme?.lowercased() ?? "") else { return }
+            self.openBranch(url, parent: nil)
+            self.window.makeKeyAndOrderFront(nil)
+        }
+        intelligence.badge = { [weak self] count in
+            self?.intelligenceButton.image = NSImage(systemSymbolName: count > 0 ? "bell.badge.fill" : "brain", accessibilityDescription: "Vaeltrio Intelligence")
+            self?.intelligenceButton.contentTintColor = count > 0 ? .systemOrange : .systemIndigo
+            self?.intelligenceButton.toolTip = count > 0 ? "Watchlist · \(count) changed" : "Memory Map, Study Mode and Watchlist · ⇧⌘I"
+        }
+        syncVisits()
+        intelligence.start()
+        ghost.install(in: window, source: { [weak self] in self?.selectedTab?.loadedView }) { [weak self] url in
+            self?.openBranch(url, parent: self?.selectedTab?.visitID)
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -582,12 +624,15 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             bookmarkButton.centerYAnchor.constraint(equalTo: addressContainer.centerYAnchor)
         ])
 
-        let brand = NSTextField(labelWithString: "V  Vaeltrio")
+        intelligenceButton = makeSymbolButton("brain", tooltip: "Intelligence", action: #selector(showIntelligence))
+        treeButton = makeSymbolButton("arrow.triangle.branch", tooltip: "Rabbit Holes  ·  ⌘⇧H", action: #selector(showTree))
+        treeButton.contentTintColor = .systemIndigo
+        let brand = NSTextField(labelWithString: "Vaeltrio")
         brand.font = NSFont.systemFont(ofSize: 11, weight: .bold)
         brand.textColor = .secondaryLabelColor
         brand.setContentHuggingPriority(.required, for: .horizontal)
 
-        let bar = NSStackView(views: [brand, backButton, forwardButton, reloadButton, homeButton, addressContainer, commandButton, downloadsButton])
+        let bar = NSStackView(views: [brand, backButton, forwardButton, reloadButton, homeButton, addressContainer, intelligenceButton, treeButton, commandButton, downloadsButton])
         bar.orientation = .horizontal
         bar.alignment = .centerY
         bar.distribution = .fill
@@ -724,7 +769,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             FlowTabState(id: tab.id,
                          kind: tab.sessionEntry.kind.rawValue,
                          value: tab.sessionEntry.value,
-                         title: tab.webView.title ?? tab.button.title,
+                         title: tab.loadedView?.title ?? tab.button.title,
                          pinned: tab.isPinned)
         }
         flowState.spaces[index].selectedTabID = selectedTabID
@@ -757,9 +802,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         tabs.removeAll()
         selectedTabID = nil
         for tab in previous {
-            tab.webView.stopLoading()
-            tab.webView.navigationDelegate = nil
-            tab.webView.uiDelegate = nil
+            tab.loadedView?.stopLoading()
+            tab.loadedView?.navigationDelegate = nil
+            tab.loadedView?.uiDelegate = nil
             tab.progressObservation = nil
             tab.titleObservation = nil
             tabBar.removeArrangedSubview(tab.itemView)
@@ -767,7 +812,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         }
         contentHost.subviews.forEach { $0.removeFromSuperview() }
         flowState.activeSpaceID = spaceID
-        recentlyClosedTabs = recentlyClosedBySpace[spaceID] ?? []
+        recentlyClosedTabs = recentlyClosedBySpace.removeValue(forKey: spaceID) ?? []
         if let space = flowState.activeSpace { restoreFlowTabs(space) }
         persistFlowState()
     }
@@ -810,6 +855,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         let removedID = flowState.activeSpaceID
         flowState.spaces.remove(at: index)
         recentlyClosedBySpace.removeValue(forKey: removedID)
+        trees.removeValue(forKey: removedID)
         switchToSpace(replacement, saveCurrent: false)
     }
 
@@ -857,6 +903,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                 entry: SessionEntry(kind: kind, value: snapshot.value),
                 select: false, loadImmediately: false, pinned: snapshot.pinned
             )
+            if !snapshot.title.isEmpty { tab.button.title = String(snapshot.title.prefix(30)) }
             restoredTabs[snapshot.id] = tab
         }
         if let selectedTab = trail.selectedTabID.flatMap({ restoredTabs[$0] })
@@ -891,9 +938,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     @objc private func showComparePages() {
         let pages = tabs.compactMap { tab -> FlowCompareItem? in
-            guard !tab.isInternalPage, let url = tab.webView.url,
+            guard !tab.isInternalPage, let url = tab.pageURL,
                   ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
-            let title = tab.webView.title?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let title = tab.loadedView?.title?.trimmingCharacters(in: .whitespacesAndNewlines)
             return FlowCompareItem(id: tab.id, title: title.flatMap { $0.isEmpty ? nil : $0 } ?? url.host ?? url.absoluteString, url: url)
         }
         guard pages.count >= 2 else {
@@ -1006,7 +1053,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         let links: [DimensionController.Link] = tabs.compactMap { tab in
             guard tab.sessionEntry.kind == .website, let raw = tab.sessionEntry.value,
                   let url = URL(string: raw), MorphEffect.origin(url) != nil else { return nil }
-            return DimensionController.Link(title: tab.webView.title ?? url.host ?? "Website", url: url)
+            return DimensionController.Link(title: tab.loadedView?.title ?? url.host ?? "Website", url: url)
         }
         let activeID = flowState.activeSpaceID
         dimension.show(space: activeID, name: flowState.activeSpace?.name ?? "My Space",
@@ -1029,10 +1076,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         let items = tabs.map { tab in
             FlowGalleryItem(
                 id: tab.id,
-                title: tab.webView.title ?? tab.button.title,
-                detail: tab.webView.url?.absoluteString ?? tab.sessionEntry.value ?? "New Tab",
+                title: tab.loadedView?.title ?? tab.button.title,
+                detail: tab.loadedView?.url?.absoluteString ?? tab.sessionEntry.value ?? "New Tab",
                 pinned: tab.isPinned,
-                webView: tab.webView,
+                webView: tab.loadedView,
                 isLoaded: tab.hasLoaded
             )
         }
@@ -1118,11 +1165,15 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         offer("New Tab", "Open a fresh tab", "plus") { [weak self] in self?.newTab() }
         offer("Vaeltrio Morph", "Transform website appearance with reversible local styles", "wand.and.stars") { [weak self] in self?.showMorph() }
         offer("Vaeltrio Dimension", "Spatial canvas for websites and notes", "rectangle.3.group") { [weak self] in self?.showDimension() }
+        offer("Memory Map", "Find a page by color, day or title", "brain") { [weak self] in self?.showMemory() }
+        offer("Study Mode", "Make cards and take notes", "book") { [weak self] in self?.showStudy() }
+        offer("Watchlist", "Track text changes on public pages", "bell") { [weak self] in self?.showWatches() }
+        offer("Rabbit Holes", "Explore this Space’s browsing tree", "arrow.triangle.branch") { [weak self] in self?.showTree() }
         offer("Visual Tab Gallery", "Browse open tab snapshots", "square.grid.2x2") { [weak self] in self?.showFlowGallery() }
         offer("Save Current Space as Trail", "Keep this set of tabs for later", "bookmark") { [weak self] in self?.saveCurrentSpaceAsTrail() }
         offer("Open Vaeltrio Trails", "Browse and restore saved research", "point.topleft.down.to.point.bottomright.curvepath") { [weak self] in self?.showSavedTrails() }
         let comparablePageCount = tabs.filter { tab in
-            guard !tab.isInternalPage, let url = tab.webView.url else { return false }
+            guard !tab.isInternalPage, let url = tab.pageURL else { return false }
             return ["http", "https"].contains(url.scheme?.lowercased() ?? "")
         }.count
         if comparablePageCount >= 2 {
@@ -1136,14 +1187,14 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         }
         offer("Address Bar", "Enter a URL or search", "globe") { [weak self] in self?.focusAddress() }
         if !recentlyClosedTabs.isEmpty {
-            offer("Reopen Closed Tab", "Restore last closed page", "arrow.uturn.backward") { [weak self] in self?.reopenClosedTab() }
+            offer("Tab Rewind — Reopen Closed Tab", "Restore last closed page", "arrow.uturn.backward") { [weak self] in self?.reopenClosedTab() }
         }
         for space in flowState.spaces where space.id != flowState.activeSpaceID {
             offer("Switch to \(space.name)", "Browser workspace", "rectangle.3.group") { [weak self] in self?.switchToSpace(space.id) }
         }
         for tab in tabs {
             let id = tab.id
-            let title = tab.webView.title?.isEmpty == false ? tab.webView.title! : tab.button.title
+            let title = tab.loadedView?.title ?? tab.button.title
             offer(title, tab.sessionEntry.value ?? "Open tab", tab.isPinned ? "pin.fill" : "square.on.square", bonus: 30) { [weak self] in
                 guard let self, let tab = self.tabs.first(where: { $0.id == id }) else { return }
                 self.selectTab(tab)
@@ -1177,14 +1228,100 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         orbitFinder?.show(for: page)
     }
 
+    private func openBranch(_ url: URL, parent: UUID?) {
+        guard tabs.count < 40 else {
+            showFlowAlert("Space tab limit", detail: "Close a tab to open another page.")
+            return
+        }
+        let child = createTab(entry: SessionEntry(kind: .website, value: url.absoluteString), select: false, loadImmediately: false)
+        child.visitID = parent
+        selectTab(child)
+    }
+
+    @objc private func showIntelligence() {
+        intelligence.show(intelligence.library.watches.contains(where: { $0.changed }) ? .watches : .memory)
+    }
+    @objc private func showMemory() { intelligence.show(.memory) }
+    @objc private func showStudy() { intelligence.show(.study) }
+    @objc private func showWatches() { intelligence.show(.watches) }
+
+    private func syncVisits() {
+        intelligence.visits = history.compactMap { entry in
+            guard entry.sessionEntry.kind == .website, let raw = entry.sessionEntry.value,
+                  let url = URL(string: raw) else { return nil }
+            return MemoryVisit(id: entry.id, title: entry.title, url: url, date: entry.visitedAt, color: entry.color)
+        }
+    }
+
+    private func rememberColor(_ view: WKWebView, url: URL) {
+        guard let visit = history.first, visit.sessionEntry.value == url.absoluteString else { return }
+        let script = #"""
+        (() => {
+          const counts = {};
+          for (const e of [document.body,document.documentElement,...Array.from(document.querySelectorAll('header,nav,h1,button')).slice(0,12),...Array.from(document.links).slice(0,16)]) {
+            if (!e || !e.getClientRects().length) continue;
+            const style = getComputedStyle(e);
+            for (const rgb of [style.backgroundColor,style.color]) {
+              const parts = rgb.match(/[0-9.]+/g)?.map(Number);
+              if (!rgb.startsWith('rgb') || !parts || parts[3] === 0) continue;
+              const [r,g,b] = parts, m = Math.max(r,g,b), d = m - Math.min(r,g,b);
+              if (d < 36 || m < 65) continue;
+              const hue = (360 + 60 * (m === r ? (g-b)/d : m === g ? 2+(b-r)/d : 4+(r-g)/d)) % 360;
+              const name = hue<16 || hue>=345 ? 'red' : hue<42 ? 'orange' : hue<70 ? 'yellow' : hue<175 ? 'green' : hue<252 ? 'blue' : hue<305 ? 'purple' : 'pink';
+              counts[name] = (counts[name] || 0) + (rgb === style.backgroundColor ? 4 : 1);
+            }
+          }
+          return Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0] || 'gray';
+        })()
+        """#
+        view.evaluateJavaScript(script, in: nil, in: .defaultClient) { [weak self, weak view] result in
+            guard let self, view?.url == url, case .success(let value) = result,
+                  let color = value as? String, let i = self.history.firstIndex(where: { $0.id == visit.id }) else { return }
+            self.history[i].color = color
+            self.saveHistory()
+        }
+    }
+
+    @objc private func showTree() {
+        let menu = NSMenu()
+        let rows = trees[flowState.activeSpaceID]?.rows() ?? []
+        menu.addItem(withTitle: rows.isEmpty ? "Visit a website to start a Rabbit Hole" : "Rabbit Holes  ·  " + (flowState.activeSpace?.name ?? "This Space"), action: nil, keyEquivalent: "")
+        for (visit, depth) in rows {
+            let item = NSMenuItem(title: (depth == 0 ? "" : "↳  ") + visit.title, action: #selector(openVisit(_:)), keyEquivalent: "")
+            item.indentationLevel = min(depth, 10)
+            item.toolTip = visit.url.absoluteString
+            item.representedObject = visit
+            item.target = self
+            if selectedTab?.visitID == visit.id { item.state = .on }
+            menu.addItem(item)
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: treeButton.bounds.minY), in: treeButton)
+    }
+
+    @objc private func openVisit(_ sender: NSMenuItem) {
+        guard let visit = sender.representedObject as? DiscoveryTree.Visit else { return }
+        if let existing = tabs.first(where: { $0.visitID == visit.id && $0.pageURL == visit.url }) {
+            selectTab(existing)
+        } else {
+            openBranch(visit.url, parent: visit.id)
+        }
+    }
+
     @objc private func reopenClosedTab() {
         guard !recentlyClosedTabs.isEmpty else { return }
         guard tabs.count < 40 else {
             showFlowAlert("Space tab limit", detail: "Close a tab before reopening another in this Space.")
             return
         }
-        let entry = recentlyClosedTabs.removeFirst()
-        _ = createTab(entry: entry, select: true)
+        let closed = recentlyClosedTabs.removeFirst()
+        let tab = createTab(entry: closed.entry, select: false, loadImmediately: false, pinned: closed.pinned)
+        tab.visitID = closed.visitID
+        if let state = closed.state {
+            attachWebView(to: tab)
+            tab.webView.interactionState = state
+            tab.hasLoaded = tab.webView.backForwardList.currentItem != nil
+        }
+        selectTab(tab)
     }
 
     @objc private func selectTabByNumber(_ item: NSMenuItem) {
@@ -1206,15 +1343,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         return button
     }
 
-    private func createTab(
-        entry: SessionEntry = SessionEntry(kind: .home, value: nil),
-        select: Bool = true,
-        loadImmediately: Bool = true,
-        id: UUID = UUID(),
-        pinned: Bool = false
-    ) -> BrowserTab {
-        let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .default()
+    private func attachWebView(to tab: BrowserTab, configuration supplied: WKWebViewConfiguration? = nil) {
+        guard tab.loadedView == nil else { return }
+        let configuration = supplied ?? WKWebViewConfiguration()
+        configuration.userContentController = WKUserContentController()
         configuration.userContentController.add(self, name: "novaNavigate")
         configuration.userContentController.add(self, name: "novaCache")
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -1222,6 +1354,24 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
 
+        tab.loadedView = webView
+        tab.progressObservation = webView.observe(\.estimatedProgress, options: [.new]) { [weak self] webView, _ in
+            DispatchQueue.main.async { self?.updateProgress(for: webView) }
+        }
+        tab.titleObservation = webView.observe(\.title, options: [.new]) { [weak self, weak tab] _, _ in
+            DispatchQueue.main.async {
+                if let tab { self?.updateTab(tab) }
+            }
+        }
+    }
+
+    private func createTab(
+        entry: SessionEntry = SessionEntry(kind: .home, value: nil),
+        select: Bool = true,
+        loadImmediately: Bool = true,
+        id: UUID = UUID(),
+        pinned: Bool = false
+    ) -> BrowserTab {
         let tabButton = FlowDraggableTabButton(title: "New Tab", target: self, action: #selector(selectTabFromButton(_:)))
         tabButton.menu = tabContextMenu(id: id)
         tabButton.identifier = NSUserInterfaceItemIdentifier(id.uuidString)
@@ -1251,21 +1401,13 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         itemView.widthAnchor.constraint(equalToConstant: 208).isActive = true
         itemView.heightAnchor.constraint(equalToConstant: 29).isActive = true
 
-        let tab = BrowserTab(id: id, webView: webView, button: tabButton, closeButton: closeButton, itemView: itemView, sessionEntry: entry)
+        let tab = BrowserTab(id: id, button: tabButton, closeButton: closeButton, itemView: itemView, sessionEntry: entry)
         tab.isPinned = pinned
         itemView.registerForDraggedTypes([FlowDraggableTabButton.tabPasteboardType])
         itemView.onTabDrop = { [weak self] movingID, targetID in
             self?.moveTab(from: movingID, to: targetID) ?? false
         }
         tab.isInternalPage = entry.kind != .website
-        tab.progressObservation = webView.observe(\.estimatedProgress, options: [.new]) { [weak self] webView, _ in
-            DispatchQueue.main.async { self?.updateProgress(for: webView) }
-        }
-        tab.titleObservation = webView.observe(\.title, options: [.new]) { [weak self, weak tab] _, _ in
-            DispatchQueue.main.async {
-                if let tab { self?.updateTab(tab) }
-            }
-        }
         itemView.identifier = NSUserInterfaceItemIdentifier(id.uuidString)
         if pinned {
             let insertion = tabs.firstIndex(where: { !$0.isPinned }) ?? tabs.count
@@ -1283,6 +1425,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     private func selectTab(_ tab: BrowserTab) {
         if addressPopover?.isShown == true { addressPopover.performClose(nil) }
+        ghost.dismiss()
         selectedTabID = tab.id
         loadTabIfNeeded(tab)
         contentHost.subviews.forEach { $0.removeFromSuperview() }
@@ -1304,6 +1447,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     private func loadTabIfNeeded(_ tab: BrowserTab) {
         guard !tab.hasLoaded else { return }
+        attachWebView(to: tab)
         tab.hasLoaded = true
         switch tab.sessionEntry.kind {
         case .home:
@@ -1331,7 +1475,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     private func tab(for webView: WKWebView) -> BrowserTab? {
-        tabs.first { $0.webView === webView }
+        tabs.first { $0.loadedView === webView }
     }
 
     private func tab(id: String?) -> BrowserTab? {
@@ -1340,15 +1484,15 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     private func updateTab(_ tab: BrowserTab) {
-        let pageTitle = tab.webView.title?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let host = tab.webView.url?.host
-        let title = (pageTitle?.isEmpty == false ? pageTitle : nil) ?? host ?? "New Tab"
+        let pageTitle = tab.loadedView?.title?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let host = tab.pageURL?.host
+        let title = (pageTitle?.isEmpty == false ? pageTitle : nil) ?? host ?? (tab.loadedView == nil ? tab.button.title : "New Tab")
         let tabTitle = title == "New Tab — Vaeltrio" ? "New Tab" : title
         tab.button.title = tab.isPinned ? "📌" : (tabTitle.count > 28 ? String(tabTitle.prefix(27)) + "…" : tabTitle)
         tab.button.menu?.items.first?.title = tab.isPinned ? "Unpin Tab" : "Pin Tab"
         tab.button.constraints.first(where: { $0.firstAttribute == .width })?.constant = tab.isPinned ? 44 : 178
         tab.itemView.constraints.first(where: { $0.firstAttribute == .width })?.constant = tab.isPinned ? 74 : 208
-        tab.button.toolTip = tab.webView.url?.absoluteString ?? title
+        tab.button.toolTip = tab.pageURL?.absoluteString ?? title
         if tab.id == selectedTabID {
             window.title = title == NovaOS.appName || title.hasSuffix(" — \(NovaOS.appName)") ? title : "\(title) — \(NovaOS.appName)"
             addressField.stringValue = displayAddress(for: tab.webView)
@@ -1389,6 +1533,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private func loadSearch(_ query: String, in tab: BrowserTab) {
         let input = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !input.isEmpty else { return }
+        tab.visitID = nil
         tab.sessionEntry = SessionEntry(kind: .search, value: input)
         tab.isInternalPage = true
         tab.hasLoaded = true
@@ -1418,6 +1563,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         case .search(let input):
             loadSearch(input, in: tab)
         case .website(let url):
+            tab.visitID = nil
             tab.sessionEntry = SessionEntry(kind: .website, value: url.absoluteString)
             tab.isInternalPage = false
             if tab.id == selectedTabID { addressField.stringValue = url.absoluteString }
@@ -1630,6 +1776,18 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         dimensionItem.keyEquivalentModifierMask = [.command, .shift]
         dimensionItem.target = self
         fileMenu.addItem(dimensionItem)
+        for (title, action, key) in [("Memory Map", #selector(showMemory), "i"),
+                                     ("Study Mode", #selector(showStudy), ""),
+                                     ("Watchlist", #selector(showWatches), "")] {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+            item.keyEquivalentModifierMask = [.command, .shift]
+            item.target = self
+            fileMenu.addItem(item)
+        }
+        let treeItem = NSMenuItem(title: "Rabbit Holes", action: #selector(showTree), keyEquivalent: "h")
+        treeItem.keyEquivalentModifierMask = [.command, .shift]
+        treeItem.target = self
+        fileMenu.addItem(treeItem)
         let galleryItem = NSMenuItem(title: "Visual Tab Gallery", action: #selector(showFlowGallery), keyEquivalent: "g")
         galleryItem.keyEquivalentModifierMask = [.command, .shift]
         galleryItem.target = self
@@ -1649,7 +1807,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         newTabItem.target = self
         fileMenu.addItem(newTabItem)
         fileMenu.addItem(NSMenuItem(title: "Close Tab", action: #selector(closeSelectedTab), keyEquivalent: "w"))
-        let reopenItem = NSMenuItem(title: "Reopen Closed Tab", action: #selector(reopenClosedTab), keyEquivalent: "t")
+        let reopenItem = NSMenuItem(title: "Tab Rewind — Reopen Closed Tab", action: #selector(reopenClosedTab), keyEquivalent: "t")
         reopenItem.keyEquivalentModifierMask = [.command, .shift]
         reopenItem.target = self
         fileMenu.addItem(reopenItem)
@@ -1884,7 +2042,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     private var currentBookmarkURL: URL? {
-        guard let tab = selectedTab, !tab.isInternalPage, let url = tab.webView.url,
+        guard let tab = selectedTab, !tab.isInternalPage, let url = tab.pageURL,
               ["https", "http"].contains(url.scheme?.lowercased() ?? "") else { return nil }
         return url
     }
@@ -1912,7 +2070,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         if let existing = bookmarks.firstIndex(where: { $0.url == url.absoluteString }) {
             bookmarks.remove(at: existing)
         } else {
-            let title = tab.webView.title?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let title = tab.loadedView?.title?.trimmingCharacters(in: .whitespacesAndNewlines)
             bookmarks.append(Bookmark(
                 id: UUID(),
                 title: title.flatMap { $0.isEmpty ? nil : $0 } ?? url.host ?? url.absoluteString,
@@ -1993,6 +2151,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     private func saveHistory() {
+        syncVisits()
         guard let data = try? JSONEncoder().encode(history) else { return }
         UserDefaults.standard.set(data, forKey: Self.historyDefaultsKey)
     }
@@ -2003,6 +2162,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     @objc private func clearHistory() {
+        trees.removeAll()
+        tabs.forEach { $0.visitID = nil }
+        recentlyClosedBySpace.removeAll()
+        recentlyClosedTabs.removeAll()
         history.removeAll()
         saveHistory()
         addressField?.recentSearches = []
@@ -2032,36 +2195,21 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     private func closeTab(id: String?) {
         guard let tab = tab(id: id), let index = tabs.firstIndex(where: { $0.id == tab.id }) else { return }
-        guard tabs.count > 1 else {
-            // Closing the final pinned tab resets it to a regular New Tab.
-            if tab.isPinned {
-                tab.isPinned = false
-            }
-            if tab.sessionEntry.kind != .home {
-                recentlyClosedTabs.insert(tab.sessionEntry, at: 0)
-                recentlyClosedTabs = Array(recentlyClosedTabs.prefix(12))
-            }
-            tab.sessionEntry = SessionEntry(kind: .home, value: nil)
-            tab.isInternalPage = true
-            tab.hasLoaded = true
-            tab.webView.loadHTMLString(NovaOS.newTabHTML, baseURL: nil)
-            refreshTabStripOrder()
-            scheduleSessionSave()
-            return
-        }
-
         let wasSelected = tab.id == selectedTabID
         if tab.sessionEntry.kind != .home {
-            recentlyClosedTabs.insert(tab.sessionEntry, at: 0)
-            recentlyClosedTabs = Array(recentlyClosedTabs.prefix(12))
+            let state = tab.sessionEntry.kind == .website && tab.loadedView?.isLoading == false
+                && tab.loadedView?.url?.absoluteString == tab.sessionEntry.value ? tab.loadedView?.interactionState : nil
+            recentlyClosedTabs.insert(ClosedTab(entry: tab.sessionEntry, state: state, pinned: tab.isPinned, visitID: tab.visitID), at: 0)
+            if recentlyClosedTabs.count > 12 { recentlyClosedTabs.removeLast() }
         }
+        tabBar.removeArrangedSubview(tab.itemView)
         tab.itemView.removeFromSuperview()
-        tab.webView.stopLoading()
+        tab.loadedView?.navigationDelegate = nil
+        tab.loadedView?.uiDelegate = nil
+        tab.loadedView?.stopLoading()
         tabs.remove(at: index)
-        if wasSelected {
-            let nextTab = tabs[min(index, tabs.count - 1)]
-            selectTab(nextTab)
-        }
+        if tabs.isEmpty { _ = createTab() }
+        else if wasSelected { selectTab(tabs[min(index, tabs.count - 1)]) }
         scheduleSessionSave()
     }
 
@@ -2084,6 +2232,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     @objc private func openHome() {
         guard let tab = selectedTab else { return }
+        tab.visitID = nil
         tab.webView.load(URLRequest(url: NovaOS.homeURL))
     }
 
@@ -2124,11 +2273,16 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard let tab = tab(for: webView) else { return }
+        if tab.isInternalPage { tab.visitID = nil }
         if !tab.isInternalPage, let url = webView.url,
            ["https", "http"].contains(url.scheme?.lowercased() ?? "") {
             tab.sessionEntry = SessionEntry(kind: .website, value: url.absoluteString)
             let title = webView.title?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let tree = trees[flowState.activeSpaceID] ?? DiscoveryTree()
+            trees[flowState.activeSpaceID] = tree
+            tab.visitID = tree.visit(webView, from: tab.visitID)
             recordHistory(for: tab.sessionEntry, title: title.flatMap { $0.isEmpty ? nil : $0 } ?? url.host ?? url.absoluteString)
+            rememberColor(webView, url: url)
             scheduleSessionSave()
         }
         if !tab.isInternalPage, let url = webView.url {
@@ -2210,14 +2364,14 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
         let scheme = url.scheme?.lowercased() ?? ""
         if scheme == "http" || scheme == "https" {
-            if navigationAction.targetFrame?.isMainFrame != false, let tab = tab(for: webView) {
+            if navigationAction.targetFrame?.isMainFrame == true, let tab = tab(for: webView) {
                 tab.isInternalPage = false
                 tab.sessionEntry = SessionEntry(kind: .website, value: url.absoluteString)
                 scheduleSessionSave()
             }
             decisionHandler(.allow)
         } else if scheme == "about" && url.absoluteString == "about:blank" {
-            if navigationAction.targetFrame?.isMainFrame != false { tab(for: webView)?.isInternalPage = true }
+            if navigationAction.targetFrame?.isMainFrame == true { tab(for: webView)?.isInternalPage = true }
             decisionHandler(.allow)
         } else {
             decisionHandler(.cancel)
@@ -2278,6 +2432,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
         guard navigationAction.targetFrame == nil, tabs.count < 40 else { return nil }
-        return createTab().webView
+        let child = createTab(select: false, loadImmediately: false)
+        child.visitID = tab(for: webView)?.visitID
+        attachWebView(to: child, configuration: configuration)
+        child.hasLoaded = true
+        selectTab(child)
+        return child.webView
     }
 }
