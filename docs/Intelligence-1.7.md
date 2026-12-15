@@ -1,6 +1,6 @@
 # Vaeltrio 1.7 · Intelligence
 
-Open the brain icon beside the address field, choose a tool from File, or type its name in the Command Bar (⌘K).
+Open the brain icon beside the address field, choose a tool from File, or type its name in the Command Center (⌘K).
 
 ## Memory Map · ⇧⌘I
 

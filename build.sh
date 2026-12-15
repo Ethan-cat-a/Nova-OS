@@ -125,9 +125,9 @@ if [[ "$SIGN_SPARKLE" == true ]]; then
   cat > "$UPDATES/Vaeltrio $VERSION.html" <<HTML
 <h2>Vaeltrio $VERSION</h2>
 <ul>
-  <li>Search recent pages by title, domain, date and color with Memory Map.</li>
-  <li>Make Study Mode cards and notes from an article or selected text.</li>
-  <li>Track changes to public page sections with Watchlist while Vaeltrio is running.</li>
+  <li>Cycle between horizontal tabs, vertical tabs and a compact sidebar with Shift-Command-B.</li>
+  <li>Open Performance with Shift-Command-P for sleeping tabs, hover loading and website accents.</li>
+  <li>Search decks, notes, watches and Trails in Command Center, or switch to open tabs from the address bar.</li>
 </ul>
 HTML
 

@@ -17,6 +17,7 @@ final class OrbitCommandPaletteController: NSObject, NSSearchFieldDelegate {
     private var popover: NSPopover?
     private weak var searchField: NSSearchField?
     private weak var resultStack: NSStackView?
+    private var highlighted = 0
     private var visibleItems: [Item] = []
     private var itemIndices: [String: Int] = [:]
 
@@ -28,7 +29,7 @@ final class OrbitCommandPaletteController: NSObject, NSSearchFieldDelegate {
     }
 
     func show() {
-        guard let window, let anchor else { return }
+        guard window != nil, let anchor else { return }
         if popover?.isShown == true {
             popover?.performClose(nil)
             return
@@ -49,17 +50,17 @@ final class OrbitCommandPaletteController: NSObject, NSSearchFieldDelegate {
             content.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -14)
         ])
 
-        let heading = NSTextField(labelWithString: "Vaeltrio COMMAND BAR")
+        let heading = NSTextField(labelWithString: "COMMAND CENTER")
         heading.font = .systemFont(ofSize: 10, weight: .semibold)
         heading.textColor = .secondaryLabelColor
         content.addArrangedSubview(heading)
 
         let search = NSSearchField()
-        search.placeholderString = "Search tabs, bookmarks, history, or type a command"
+        search.placeholderString = "Search tabs, notes, trails, history and commands"
         search.font = .systemFont(ofSize: 14)
         search.delegate = self
-        search.target = self
-        search.action = #selector(chooseFirst(_:))
+        search.sendsWholeSearchString = true
+
         search.heightAnchor.constraint(equalToConstant: 34).isActive = true
         content.addArrangedSubview(search)
 
@@ -70,7 +71,7 @@ final class OrbitCommandPaletteController: NSObject, NSSearchFieldDelegate {
         results.spacing = 3
         content.addArrangedSubview(results)
 
-        let hint = NSTextField(labelWithString: "Return to open  ·  Escape to close")
+        let hint = NSTextField(labelWithString: "↑ ↓ to select  ·  Return to open  ·  Escape to close")
         hint.font = .systemFont(ofSize: 10)
         hint.textColor = .tertiaryLabelColor
         content.addArrangedSubview(hint)
@@ -87,7 +88,7 @@ final class OrbitCommandPaletteController: NSObject, NSSearchFieldDelegate {
         resultStack = results
         refreshResults()
         panel.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
-        window.makeFirstResponder(search)
+        search.window?.makeFirstResponder(search)
     }
 
     func controlTextDidChange(_ notification: Notification) {
@@ -98,6 +99,7 @@ final class OrbitCommandPaletteController: NSObject, NSSearchFieldDelegate {
     private func refreshResults() {
         guard let stack = resultStack else { return }
         let query = searchField?.stringValue.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        highlighted = 0
         visibleItems = Array(itemsProvider(query).prefix(7))
         itemIndices.removeAll()
         stack.arrangedSubviews.forEach {
@@ -129,19 +131,40 @@ final class OrbitCommandPaletteController: NSObject, NSSearchFieldDelegate {
                 if let id = row.identifier?.rawValue { itemIndices[id] = index }
             }
         }
+        highlightRow()
         popover?.contentViewController?.preferredContentSize =
             NSSize(width: 490, height: CGFloat(112 + max(1, visibleItems.count) * 37))
+    }
+
+    private func highlightRow() {
+        guard let rows = resultStack?.arrangedSubviews else { return }
+        for (index, row) in rows.enumerated() where row is NSButton {
+            row.wantsLayer = true
+            row.layer?.cornerRadius = 8
+            row.layer?.backgroundColor = index == highlighted ? NSColor.systemIndigo.withAlphaComponent(0.18).cgColor : nil
+        }
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
+            popover?.performClose(nil)
+            return true
+        }
+        guard !visibleItems.isEmpty, !textView.hasMarkedText() else { return false }
+        switch commandSelector {
+        case #selector(NSResponder.moveUp(_:)): highlighted = (highlighted + visibleItems.count - 1) % visibleItems.count
+        case #selector(NSResponder.moveDown(_:)): highlighted = (highlighted + 1) % visibleItems.count
+        case #selector(NSResponder.insertNewline(_:)): perform(visibleItems[highlighted]); return true
+        default: return false
+        }
+        highlightRow()
+        return true
     }
 
     @objc private func selectResult(_ sender: NSButton) {
         guard let id = sender.identifier?.rawValue,
               let index = itemIndices[id], visibleItems.indices.contains(index) else { return }
         perform(visibleItems[index])
-    }
-
-    @objc private func chooseFirst(_ sender: Any?) {
-        guard let first = visibleItems.first else { return }
-        perform(first)
     }
 
     private func perform(_ item: Item) {
@@ -229,7 +252,7 @@ final class OrbitFindController: NSObject, NSSearchFieldDelegate {
         searchField = search
         statusLabel = status
         panel.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
-        window.makeFirstResponder(search)
+        search.window?.makeFirstResponder(search)
     }
 
     func controlTextDidChange(_ notification: Notification) {

@@ -5,14 +5,14 @@
   <p>
     <img src="https://img.shields.io/badge/macOS-13%2B-5368E8?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 13 or later" />
     <img src="https://img.shields.io/badge/Apple_Silicon-Intel-308E9F?style=for-the-badge" alt="Apple silicon and Intel" />
-    <img src="https://img.shields.io/badge/version-1.7.0-26324B?style=for-the-badge" alt="Version 1.7.0" />
+    <img src="https://img.shields.io/badge/version-1.8.0-26324B?style=for-the-badge" alt="Version 1.8.0" />
   </p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.7.0/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 1.7.0</strong></a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.8.0/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 1.8.0</strong></a>
     &nbsp; · &nbsp;
     <a href="https://nova-os-browse.vercel.app/">Official website</a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v1.7.0">Release notes</a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v1.8.0">Release notes</a>
   </p>
 </div>
 
@@ -20,7 +20,16 @@
 
 **Vaeltrio** is a native macOS browser built with WebKit. Search the web, keep related tabs in Spaces, save a Trail to return to later, and compare two pages side by side.
 
-## Vaeltrio 1.7.0 — Intelligence
+## Vaeltrio 1.8.0 — Velocity
+
+- **⇧⌘B** cycles between horizontal tabs, a vertical sidebar and a compact icon rail.
+- **⇧⌘P** shows tab counts and main process memory. Sleeping tabs, hover loading and website accents are optional.
+- **⌘K** searches tabs, study notes, watches and saved Trails. Use the arrow keys and Return to choose a result.
+- **⌘L** suggests open tabs as you type so you can switch directly to a matching page.
+
+[Read the Velocity guide](docs/Velocity-1.8.md)
+
+## Intelligence and Discovery
 
 Open the brain icon beside the address field or press **⌘K** and type a tool’s name.
 
@@ -28,7 +37,7 @@ Open the brain icon beside the address field or press **⌘K** and type a tool�
 - **Study Mode** turns selected text or an article into fill-in-the-blank cards with notes and a link to the source.
 - **Watchlist** checks selected sections of public pages every 15 minutes while the app is running. An orange bell signals a change.
 
-This release also includes **Ghost Tabs** (Option-hover), **Rabbit Holes** (⇧⌘H), **Tab Rewind** (⇧⌘T) and on-demand loading for restored tabs.
+Explore with **Ghost Tabs** (Option-hover), **Rabbit Holes** (⇧⌘H), **Tab Rewind** (⇧⌘T) and on-demand loading for restored tabs.
 
 [Explore Intelligence](docs/Intelligence-1.7.md) · [Learn the Discovery shortcuts](docs/Discovery-1.6.md)
 
@@ -37,7 +46,7 @@ This release also includes **Ghost Tabs** (Option-hover), **Rabbit Holes** (⇧�
 - **Vaeltrio Search** brings web, image, video, and news results together. The optional Google AI Overview link opens Google for your query.
 - **Spaces and Trails** keep projects organized. Save a Space’s tab names and addresses as a Trail, then reopen those pages later.
 - **Compare View** shows two open websites side by side in a dedicated window (`⌘⇧C`).
-- **Command Bar** (`⌘K`) searches tabs, bookmarks, history, and browser actions.
+- **Command Center** (`⌘K`) searches tabs, bookmarks, history, and browser actions.
 - **Morph** applies reversible page styles locally; **Dimension** gives each Space a canvas for websites and notes.
 - **Focus Reader**, pinned tabs, tab gallery, HTTPS completion, bookmarks, downloads, and session restore round out everyday browsing.
 
@@ -49,7 +58,7 @@ Vaeltrio keeps the existing macOS bundle identifier, Sparkle feed, and app bundl
 
 ## Install
 
-1. Download [Vaeltrio 1.7.0](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.7.0/Vaeltrio-Installer.pkg).
+1. Download [Vaeltrio 1.8.0](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.8.0/Vaeltrio-Installer.pkg).
 2. Open `Vaeltrio-Installer.pkg` and follow the Installer steps.
 3. Find **Vaeltrio** in `/Applications`.
 

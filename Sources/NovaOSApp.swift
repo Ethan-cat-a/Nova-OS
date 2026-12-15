@@ -109,7 +109,7 @@ private enum NovaOS {
           <a class="favorite" href="https://github.com/"><span class="tile github">⌘</span><span>GitHub</span></a>
           <a class="favorite" href="https://en.wikipedia.org/"><span class="tile wiki">W</span><span>Wikipedia</span></a>
         </nav>
-        <footer><span><kbd>⌥ Hover</kbd> Preview link</span><span><kbd>⇧⌘H</kbd> Rabbit Holes</span><span><kbd>⇧⌘T</kbd> Tab Rewind</span></footer>
+        <footer><span><kbd>⌘K</kbd> Command Center</span><span><kbd>⇧⌘B</kbd> Tab layout</span><span><kbd>⇧⌘P</kbd> Performance</span></footer>
       </main>
       <script>
         const hour = new Date().getHours();
@@ -255,6 +255,30 @@ private struct NovaOSMacApp {
 
 @MainActor
 private final class FrostTabStackView: NSStackView {
+    var accent = NSColor.systemIndigo { didSet { needsDisplay = true } }
+    var hover: (() -> Void)?
+    private var tracking: NSTrackingArea?
+    private var hoverWork: DispatchWorkItem?
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let area = NSTrackingArea(rect: .zero, options: [.activeInKeyWindow, .inVisibleRect, .mouseEnteredAndExited], owner: self)
+        addTrackingArea(area)
+        tracking = area
+    }
+    override func mouseEntered(with event: NSEvent) {
+        hoverWork?.cancel()
+        guard UserDefaults.standard.bool(forKey: Velocity.preloadKey) else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, let window = self.window, window.isKeyWindow,
+                  self.visibleRect.contains(self.convert(window.mouseLocationOutsideOfEventStream, from: nil)) else { return }
+            self.hover?()
+        }
+        hoverWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
+    }
+    override func mouseExited(with event: NSEvent) { hoverWork?.cancel() }
+
     var onTabDrop: ((UUID, UUID) -> Bool)?
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
@@ -280,9 +304,9 @@ private final class FrostTabStackView: NSStackView {
         super.draw(dirtyRect)
         let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 9, yRadius: 9)
         if isActiveTab {
-            NSGradient(starting: NSColor.systemIndigo.withAlphaComponent(0.22),
+            NSGradient(starting: accent.withAlphaComponent(0.24),
                        ending: NSColor.systemPurple.withAlphaComponent(0.10))?.draw(in: shape, angle: 12)
-            NSColor.systemIndigo.withAlphaComponent(0.32).setStroke()
+            accent.withAlphaComponent(0.40).setStroke()
             shape.lineWidth = 1
             shape.stroke()
         } else {
@@ -311,6 +335,11 @@ private final class BrowserTab {
     var titleObservation: NSKeyValueObservation?
     var isInternalPage = false
     var hasLoaded = false
+    var idleSince = Date()
+    var sleepState: Any?
+    var sleepingTitle: String?
+    var lastAccent: NSColor?
+    var isSleeping: Bool { sleepState != nil }
     var sessionEntry: SessionEntry
     var isPinned = false
     var faviconURLString: String?
@@ -351,6 +380,7 @@ private struct AddressSuggestion {
     var detail: String
     var icon: String
     var sessionEntry: SessionEntry
+    var tabID: UUID? = nil
 }
 
 @MainActor
@@ -388,6 +418,18 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private static let historyDefaultsKey = "NovaOS.history.v1"
     private var window: NSWindow!
     private var tabBar: NSStackView!
+    private var strip: NSVisualEffectView!
+    private var scrollTabs: NSScrollView!
+    private var horizontal: [NSLayoutConstraint] = []
+    private var vertical: [NSLayoutConstraint] = []
+    private var sidebarWidth: NSLayoutConstraint!
+    private var layoutButton: NSButton!
+    private var performanceButton: NSButton!
+    private var addressSurface: NSView!
+    private let velocityPanel = VelocityPanel()
+    private var sleepTimer: Timer?
+    private var layoutMode = UserDefaults.standard.integer(forKey: Velocity.layoutKey)
+    private var lastPreload = Date.distantPast
     private var contentHost: NSView!
     private var addressField: NSSearchField!
     private var progressIndicator: NSProgressIndicator!
@@ -401,7 +443,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var downloadsButton: NSButton!
     private var addressPopover: NSPopover!
     private var addressSuggestionStack: NSStackView!
-    private var addressSuggestionEntries: [String: SessionEntry] = [:]
+    private var highlightedSuggestion: Int?
+    private var addressSuggestionEntries: [String: AddressSuggestion] = [:]
     private var tabs: [BrowserTab] = []
     private var selectedTabID: UUID?
     private var updaterController: SPUStandardUpdaterController!
@@ -446,6 +489,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         configureMenu()
         createWindow()
         restoreSession()
+        sleepTimer = Timer.scheduledTimer(timeInterval: 60, target: self, selector: #selector(sleepIdle), userInfo: nil, repeats: true)
         intelligence.source = { [weak self] in self?.selectedTab?.loadedView }
         intelligence.open = { [weak self] url in
             guard let self, ["https", "http"].contains(url.scheme?.lowercased() ?? "") else { return }
@@ -488,7 +532,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         window.minSize = NSSize(width: 820, height: 600)
         window.center()
 
-        tabBar = NSStackView()
+        tabBar = VelocityStack()
         tabBar.orientation = .horizontal
         tabBar.alignment = .centerY
         tabBar.distribution = .fill
@@ -510,17 +554,16 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         tabStrip.translatesAutoresizingMaskIntoConstraints = false
         tabStrip.addSubview(tabScrollView)
         tabBar.addArrangedSubview(newTabButton)
-        NSLayoutConstraint.activate([
-            tabScrollView.leadingAnchor.constraint(equalTo: tabStrip.leadingAnchor, constant: 8),
-            tabScrollView.trailingAnchor.constraint(equalTo: tabStrip.trailingAnchor, constant: -8),
-            tabScrollView.centerYAnchor.constraint(equalTo: tabStrip.centerYAnchor),
-            tabScrollView.heightAnchor.constraint(equalToConstant: 34),
-            tabStrip.heightAnchor.constraint(equalToConstant: 40)
-        ])
-
+        strip = tabStrip
+        scrollTabs = tabScrollView
         tabBar.translatesAutoresizingMaskIntoConstraints = false
         tabScrollView.documentView = tabBar
-        tabBar.heightAnchor.constraint(equalTo: tabScrollView.contentView.heightAnchor).isActive = true
+        NSLayoutConstraint.activate([
+            tabScrollView.leadingAnchor.constraint(equalTo: tabStrip.leadingAnchor, constant: 4),
+            tabScrollView.trailingAnchor.constraint(equalTo: tabStrip.trailingAnchor, constant: -4),
+            tabScrollView.topAnchor.constraint(equalTo: tabStrip.topAnchor, constant: 3),
+            tabScrollView.bottomAnchor.constraint(equalTo: tabStrip.bottomAnchor, constant: -3)
+        ])
 
         let navigationBar = makeNavigationBar()
         navigationBar.translatesAutoresizingMaskIntoConstraints = false
@@ -529,18 +572,13 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         chrome.blendingMode = .withinWindow
         chrome.state = .followsWindowActiveState
         chrome.translatesAutoresizingMaskIntoConstraints = false
-        chrome.addSubview(tabStrip)
         chrome.addSubview(navigationBar)
         NSLayoutConstraint.activate([
-            tabStrip.leadingAnchor.constraint(equalTo: chrome.leadingAnchor),
-            tabStrip.trailingAnchor.constraint(equalTo: chrome.trailingAnchor),
-            tabStrip.topAnchor.constraint(equalTo: chrome.topAnchor),
             navigationBar.leadingAnchor.constraint(equalTo: chrome.leadingAnchor),
             navigationBar.trailingAnchor.constraint(equalTo: chrome.trailingAnchor),
-            navigationBar.topAnchor.constraint(equalTo: tabStrip.bottomAnchor),
+            navigationBar.topAnchor.constraint(equalTo: chrome.topAnchor),
             navigationBar.bottomAnchor.constraint(equalTo: chrome.bottomAnchor),
-            navigationBar.heightAnchor.constraint(equalToConstant: 54),
-            chrome.heightAnchor.constraint(equalToConstant: 94)
+            navigationBar.heightAnchor.constraint(equalToConstant: 54)
         ])
 
         progressIndicator = NSProgressIndicator()
@@ -557,6 +595,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
         let container = NSView(frame: NSRect(origin: .zero, size: window.contentLayoutRect.size))
         container.autoresizingMask = [.width, .height]
+        container.addSubview(tabStrip)
         container.addSubview(contentHost)
         container.addSubview(chrome)
         container.addSubview(progressIndicator)
@@ -564,8 +603,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         NSLayoutConstraint.activate([
             chrome.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             chrome.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            chrome.topAnchor.constraint(equalTo: container.topAnchor),
-            contentHost.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            tabStrip.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             contentHost.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             contentHost.topAnchor.constraint(equalTo: chrome.bottomAnchor),
             contentHost.bottomAnchor.constraint(equalTo: container.bottomAnchor),
@@ -575,6 +613,24 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             progressIndicator.heightAnchor.constraint(equalToConstant: 2)
         ])
 
+        sidebarWidth = tabStrip.widthAnchor.constraint(equalToConstant: 240)
+        horizontal = [
+            tabStrip.topAnchor.constraint(equalTo: container.topAnchor),
+            tabStrip.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            tabStrip.heightAnchor.constraint(equalToConstant: 40),
+            chrome.topAnchor.constraint(equalTo: tabStrip.bottomAnchor),
+            contentHost.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            tabBar.heightAnchor.constraint(equalTo: tabScrollView.contentView.heightAnchor)
+        ]
+        vertical = [
+            chrome.topAnchor.constraint(equalTo: container.topAnchor),
+            tabStrip.topAnchor.constraint(equalTo: chrome.bottomAnchor),
+            tabStrip.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            sidebarWidth,
+            contentHost.leadingAnchor.constraint(equalTo: tabStrip.trailingAnchor),
+            tabBar.widthAnchor.constraint(equalTo: tabScrollView.contentView.widthAnchor)
+        ]
+        applyLayout()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -588,6 +644,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         addressField = NSSearchField()
         addressField.translatesAutoresizingMaskIntoConstraints = false
         addressField.placeholderString = "Search Vaeltrio or enter a website"
+        addressField.sendsWholeSearchString = true
         addressField.target = self
         addressField.action = #selector(navigateFromAddressField(_:))
         addressField.delegate = self
@@ -602,9 +659,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         bookmarkButton = makeSymbolButton("star", tooltip: "Bookmark this page", action: #selector(toggleCurrentBookmark))
         bookmarkButton.isEnabled = false
         downloadsButton = makeSymbolButton("arrow.down.circle", tooltip: "Downloads", action: #selector(showDownloadsMenu(_:)))
-        let commandButton = makeSymbolButton("sparkle.magnifyingglass", tooltip: "Vaeltrio Command Bar  ·  ⌘K", action: #selector(showOrbitPalette))
+        let commandButton = makeSymbolButton("sparkle.magnifyingglass", tooltip: "Vaeltrio Command Center  ·  ⌘K", action: #selector(showOrbitPalette))
         configureAddressSuggestions()
         let addressContainer = NSVisualEffectView()
+        addressSurface = addressContainer
         addressContainer.material = .contentBackground
         addressContainer.blendingMode = .withinWindow
         addressContainer.state = .followsWindowActiveState
@@ -627,12 +685,14 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         intelligenceButton = makeSymbolButton("brain", tooltip: "Intelligence", action: #selector(showIntelligence))
         treeButton = makeSymbolButton("arrow.triangle.branch", tooltip: "Rabbit Holes  ·  ⌘⇧H", action: #selector(showTree))
         treeButton.contentTintColor = .systemIndigo
+        layoutButton = makeSymbolButton("sidebar.left", tooltip: "Cycle tab layouts · ⇧⌘B", action: #selector(cycleLayout))
+        performanceButton = makeSymbolButton("speedometer", tooltip: "Performance · ⇧⌘P", action: #selector(showPerformance))
         let brand = NSTextField(labelWithString: "Vaeltrio")
         brand.font = NSFont.systemFont(ofSize: 11, weight: .bold)
         brand.textColor = .secondaryLabelColor
         brand.setContentHuggingPriority(.required, for: .horizontal)
 
-        let bar = NSStackView(views: [brand, backButton, forwardButton, reloadButton, homeButton, addressContainer, intelligenceButton, treeButton, commandButton, downloadsButton])
+        let bar = NSStackView(views: [layoutButton, brand, backButton, forwardButton, reloadButton, homeButton, addressContainer, intelligenceButton, treeButton, commandButton, performanceButton, downloadsButton])
         bar.orientation = .horizontal
         bar.alignment = .centerY
         bar.distribution = .fill
@@ -685,7 +745,16 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             ))
         }
 
-        for item in history where suggestions.count < 7 {
+        if !input.isEmpty {
+            for tab in tabs where tab.id != selectedTabID && suggestions.count < 4 {
+                let title = tab.loadedView?.title ?? tab.sleepingTitle ?? tab.button.title
+                guard let value = tab.sessionEntry.value,
+                      FlowOmniRank.score(title: title, detail: value, query: input) > 0 else { continue }
+                suggestions.append(AddressSuggestion(title: "Switch to " + title, detail: value,
+                    icon: "square.on.square", sessionEntry: tab.sessionEntry, tabID: tab.id))
+            }
+        }
+        for item in history {
             guard let value = item.sessionEntry.value,
                   input.isEmpty || item.title.lowercased().contains(needle) || value.lowercased().contains(needle) else { continue }
             suggestions.append(AddressSuggestion(
@@ -695,7 +764,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                 sessionEntry: item.sessionEntry
             ))
         }
-        for bookmark in bookmarks where suggestions.count < 7 {
+        for bookmark in bookmarks {
             guard input.isEmpty || bookmark.title.lowercased().contains(needle) || bookmark.url.lowercased().contains(needle) else { continue }
             suggestions.append(AddressSuggestion(
                 title: bookmark.title,
@@ -705,6 +774,14 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             ))
         }
 
+        if !input.isEmpty {
+            func rank(_ row: AddressSuggestion) -> Int {
+                if row.tabID != nil { return 500 }
+                if row.sessionEntry.kind == .search && row.sessionEntry.value == input { return 600 }
+                return FlowOmniRank.score(title: row.title, detail: row.detail, query: input) + (row.icon == "star.fill" ? 10 : 0)
+            }
+            suggestions = suggestions.map { (rank($0), $0) }.sorted { $0.0 > $1.0 }.map { $0.1 }
+        }
         var seen = Set<String>()
         suggestions = suggestions.filter { suggestion in
             let key = "\(suggestion.sessionEntry.kind.rawValue):\(suggestion.sessionEntry.value ?? "")"
@@ -715,6 +792,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             addressSuggestionStack.removeArrangedSubview(view)
             view.removeFromSuperview()
         }
+        highlightedSuggestion = nil
         addressSuggestionEntries.removeAll()
 
         guard !suggestions.isEmpty, window != nil else {
@@ -732,11 +810,12 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             button.isBordered = false
             button.font = NSFont.systemFont(ofSize: 12, weight: .medium)
             button.contentTintColor = .labelColor
+            button.lineBreakMode = .byTruncatingTail
             button.toolTip = suggestion.detail
             button.translatesAutoresizingMaskIntoConstraints = false
             button.heightAnchor.constraint(equalToConstant: 34).isActive = true
             addressSuggestionStack.addArrangedSubview(button)
-            addressSuggestionEntries[button.identifier!.rawValue] = suggestion.sessionEntry
+            addressSuggestionEntries[button.identifier!.rawValue] = suggestion
         }
 
         let height = CGFloat(suggestions.count * 38 + 14)
@@ -751,13 +830,41 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         refreshAddressSuggestions(for: addressField.stringValue)
     }
 
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        guard control === addressField, addressPopover.isShown, !textView.hasMarkedText() else { return false }
+        let rows = addressSuggestionStack.arrangedSubviews.compactMap { $0 as? NSButton }
+        guard !rows.isEmpty else { return false }
+        switch commandSelector {
+        case #selector(NSResponder.moveUp(_:)):
+            highlightedSuggestion = ((highlightedSuggestion ?? 0) + rows.count - 1) % rows.count
+        case #selector(NSResponder.moveDown(_:)):
+            highlightedSuggestion = ((highlightedSuggestion ?? -1) + 1) % rows.count
+        case #selector(NSResponder.cancelOperation(_:)):
+            addressPopover.performClose(nil)
+            return true
+        case #selector(NSResponder.insertNewline(_:)):
+            guard let index = highlightedSuggestion, rows.indices.contains(index) else { return false }
+            selectAddressSuggestion(rows[index])
+            return true
+        default: return false
+        }
+        for (index, row) in rows.enumerated() {
+            row.wantsLayer = true
+            row.layer?.cornerRadius = 7
+            row.layer?.backgroundColor = highlightedSuggestion == index ? activeAccent.withAlphaComponent(0.18).cgColor : nil
+        }
+        return true
+    }
+
     @objc private func selectAddressSuggestion(_ sender: NSButton) {
         guard let identifier = sender.identifier?.rawValue,
               let entry = addressSuggestionEntries[identifier], let tab = selectedTab else { return }
         addressPopover.performClose(nil)
-        openSessionEntry(entry, in: tab)
+        window.makeFirstResponder(nil)
+        if let id = entry.tabID, let existing = tabs.first(where: { $0.id == id }) {
+            selectTab(existing)
+        } else { openSessionEntry(entry.sessionEntry, in: tab) }
     }
-
 
 
     // MARK: - Vaeltrio Flow — Spaces
@@ -1016,12 +1123,17 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         _ = moveTab(from: tab.id, to: tabs[idx + 1].id)
     }
 
+    @objc private func closeFromMenu(_ item: NSMenuItem) {
+        closeTab(id: item.representedObject as? String)
+    }
+
     private func tabContextMenu(id: UUID) -> NSMenu {
         let menu = NSMenu(title: "Tab")
         for (title, action) in [
             ("Pin Tab", #selector(togglePinFromMenu(_:))),
             ("Move Left", #selector(moveTabLeft(_:))),
-            ("Move Right", #selector(moveTabRight(_:)))
+            ("Move Right", #selector(moveTabRight(_:))),
+            ("Close Tab", #selector(closeFromMenu(_:)))
         ] {
             let entry = NSMenuItem(title: title, action: action, keyEquivalent: "")
             entry.representedObject = id.uuidString
@@ -1114,7 +1226,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         tab.webView.evaluateJavaScript(extract) { [weak self, weak tab] value, _ in
             guard let self, let tab,
                   self.tabs.contains(where: { $0 === tab }),
-                  tab.webView.url == pageURL,
+                  tab.loadedView?.url == pageURL,
                   let response = value as? [String: Any],
                   let text = response["text"] as? String,
                   text.trimmingCharacters(in: .whitespacesAndNewlines).count >= 100 else {
@@ -1151,15 +1263,32 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         if !query.isEmpty, let destination = NovaNavigation.resolve(query) {
             switch destination {
             case .website(let url):
-                offer("Open \(url.host ?? query)", url.absoluteString, "globe", bonus: 300) { [weak self] in
+                offer("Open \(url.host ?? query)", url.absoluteString, "globe", bonus: 5) { [weak self] in
                     guard let self, let tab = self.selectedTab else { return }
                     self.navigate(url.absoluteString, in: tab)
                 }
             case .search:
-                offer("Search Vaeltrio for “\(query)”", "Web search", "magnifyingglass", bonus: 300) { [weak self] in
+                offer("Search Vaeltrio for “\(query)”", "Web search", "magnifyingglass", bonus: 5) { [weak self] in
                     guard let self, let tab = self.selectedTab else { return }
                     self.loadSearch(query, in: tab)
                 }
+            }
+        }
+        offer("Performance", "Browser memory, sleeping tabs, preloading and adaptive themes", "speedometer", bonus: 40) { [weak self] in self?.showPerformance() }
+        offer("Cycle tab layout", "Vertical tabs, compact sidebar or horizontal tabs", "sidebar.left", bonus: 40) { [weak self] in self?.cycleLayout() }
+        offer("Sleep background tabs", "Release eligible inactive pages", "moon.zzz") { [weak self] in self?.sleepBackground() }
+        if !query.isEmpty {
+            for deck in intelligence.library.decks {
+                offer(deck.title, "Study deck · " + String(deck.note.prefix(200)), "book", bonus: 20) { [weak self] in
+                    self?.intelligence.selectedDeck = deck.id
+                    self?.showStudy()
+                }
+            }
+            for watch in intelligence.library.watches {
+                offer(watch.title, "Watchlist · " + watch.latest, "bell") { [weak self] in self?.openBranch(watch.url, parent: nil) }
+            }
+            for trail in savedTrails {
+                offer(trail.name, "Restore Trail · " + String(trail.tabs.count) + " tabs", "bookmark") { [weak self] in self?.addTrailToCurrentSpace(trail.id) }
             }
         }
         offer("New Tab", "Open a fresh tab", "plus") { [weak self] in self?.newTab() }
@@ -1207,7 +1336,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                 self.openSessionEntry(entry, in: tab)
             }
         }
-        for entry in history.prefix(30) {
+        for entry in history.prefix(100) {
             let snapshot = entry.sessionEntry
             offer(entry.title, snapshot.value ?? "Recent", "clock") { [weak self] in
                 guard let self, let tab = self.selectedTab else { return }
@@ -1277,6 +1406,12 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         view.evaluateJavaScript(script, in: nil, in: .defaultClient) { [weak self, weak view] result in
             guard let self, view?.url == url, case .success(let value) = result,
                   let color = value as? String, let i = self.history.firstIndex(where: { $0.id == visit.id }) else { return }
+            if let view, let tab = self.tab(for: view), view.themeColor == nil {
+                let colors: [String: NSColor] = ["red": .systemRed, "orange": .systemOrange, "yellow": .systemYellow,
+                    "green": .systemGreen, "blue": .systemBlue, "purple": .systemPurple, "pink": .systemPink]
+                tab.lastAccent = colors[color]
+                if tab.id == self.selectedTabID { self.updateTabStyles() }
+            }
             self.history[i].color = color
             self.saveHistory()
         }
@@ -1347,6 +1482,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         guard tab.loadedView == nil else { return }
         let configuration = supplied ?? WKWebViewConfiguration()
         configuration.userContentController = WKUserContentController()
+        configuration.userContentController.addUserScript(Velocity.editTracker)
         configuration.userContentController.add(self, name: "novaNavigate")
         configuration.userContentController.add(self, name: "novaCache")
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -1403,6 +1539,18 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
         let tab = BrowserTab(id: id, button: tabButton, closeButton: closeButton, itemView: itemView, sessionEntry: entry)
         tab.isPinned = pinned
+        itemView.hover = { [weak self, weak tab] in
+            guard let self, let tab, UserDefaults.standard.bool(forKey: Velocity.preloadKey),
+                  self.tabs.contains(where: { $0 === tab }), !tab.hasLoaded, !tab.isSleeping,
+                  tab.sessionEntry.kind == .website, tab.pageURL?.scheme == "https",
+                  Date().timeIntervalSince(self.lastPreload) > 3,
+                  !ProcessInfo.processInfo.isLowPowerModeEnabled,
+                  !self.tabs.contains(where: { $0.loadedView?.isLoading == true }) else { return }
+            self.lastPreload = Date()
+            tab.idleSince = Date()
+            self.loadTabIfNeeded(tab)
+        }
+        sizeTab(tab)
         itemView.registerForDraggedTypes([FlowDraggableTabButton.tabPasteboardType])
         itemView.onTabDrop = { [weak self] movingID, targetID in
             self?.moveTab(from: movingID, to: targetID) ?? false
@@ -1426,7 +1574,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private func selectTab(_ tab: BrowserTab) {
         if addressPopover?.isShown == true { addressPopover.performClose(nil) }
         ghost.dismiss()
+        selectedTab?.idleSince = Date()
         selectedTabID = tab.id
+        reveal(tab)
         loadTabIfNeeded(tab)
         contentHost.subviews.forEach { $0.removeFromSuperview() }
         tab.webView.translatesAutoresizingMaskIntoConstraints = false
@@ -1449,6 +1599,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         guard !tab.hasLoaded else { return }
         attachWebView(to: tab)
         tab.hasLoaded = true
+        if let state = tab.sleepState {
+            tab.sleepState = nil
+            tab.webView.interactionState = state
+            if tab.webView.backForwardList.currentItem != nil { return }
+        }
         switch tab.sessionEntry.kind {
         case .home:
             tab.isInternalPage = true
@@ -1486,16 +1641,15 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private func updateTab(_ tab: BrowserTab) {
         let pageTitle = tab.loadedView?.title?.trimmingCharacters(in: .whitespacesAndNewlines)
         let host = tab.pageURL?.host
-        let title = (pageTitle?.isEmpty == false ? pageTitle : nil) ?? host ?? (tab.loadedView == nil ? tab.button.title : "New Tab")
+        let title = (pageTitle?.isEmpty == false ? pageTitle : nil) ?? tab.sleepingTitle ?? host ?? (tab.loadedView == nil ? tab.button.title : "New Tab")
         let tabTitle = title == "New Tab — Vaeltrio" ? "New Tab" : title
         tab.button.title = tab.isPinned ? "📌" : (tabTitle.count > 28 ? String(tabTitle.prefix(27)) + "…" : tabTitle)
         tab.button.menu?.items.first?.title = tab.isPinned ? "Unpin Tab" : "Pin Tab"
-        tab.button.constraints.first(where: { $0.firstAttribute == .width })?.constant = tab.isPinned ? 44 : 178
-        tab.itemView.constraints.first(where: { $0.firstAttribute == .width })?.constant = tab.isPinned ? 74 : 208
-        tab.button.toolTip = tab.pageURL?.absoluteString ?? title
+        sizeTab(tab)
+        tab.button.toolTip = (tab.isSleeping ? "Sleeping · " : "") + (tab.pageURL?.absoluteString ?? title)
         if tab.id == selectedTabID {
             window.title = title == NovaOS.appName || title.hasSuffix(" — \(NovaOS.appName)") ? title : "\(title) — \(NovaOS.appName)"
-            addressField.stringValue = displayAddress(for: tab.webView)
+            if addressField.currentEditor() == nil { addressField.stringValue = displayAddress(for: tab.webView) }
             updateNavigationButtons()
             updateBookmarkButton()
         }
@@ -1514,8 +1668,14 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     private func updateTabStyles() {
+        let accent = activeAccent
+        addressSurface.layer?.borderColor = accent.withAlphaComponent(0.45).cgColor
+        addressSurface.layer?.borderWidth = UserDefaults.standard.bool(forKey: Velocity.themeKey) ? 1 : 0
+        layoutButton.contentTintColor = accent
         for tab in tabs {
             let selected = tab.id == selectedTabID
+            if selected { tab.itemView.accent = accent }
+            tab.itemView.alphaValue = tab.isSleeping ? 0.65 : 1
             tab.itemView.isActiveTab = selected
             tab.button.font = NSFont.systemFont(ofSize: 12, weight: selected ? .semibold : .medium)
             tab.button.isBordered = false
@@ -1754,7 +1914,14 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
         let fileMenuItem = NSMenuItem(title: "File", action: nil, keyEquivalent: "")
         let fileMenu = NSMenu(title: "File")
-        let commandsItem = NSMenuItem(title: "Vaeltrio Command Bar", action: #selector(showOrbitPalette), keyEquivalent: "k")
+        for (title, action, key) in [("Cycle Tab Layout", #selector(cycleLayout), "b"),
+                                     ("Performance", #selector(showPerformance), "p")] {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+            item.keyEquivalentModifierMask = [.command, .shift]
+            item.target = self
+            fileMenu.addItem(item)
+        }
+        let commandsItem = NSMenuItem(title: "Vaeltrio Command Center", action: #selector(showOrbitPalette), keyEquivalent: "k")
         commandsItem.target = self
         fileMenu.addItem(commandsItem)
         let saveTrailItem = NSMenuItem(title: "Save Current Space as Trail…", action: #selector(saveCurrentSpaceAsTrail), keyEquivalent: "")
@@ -2197,8 +2364,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         guard let tab = tab(id: id), let index = tabs.firstIndex(where: { $0.id == tab.id }) else { return }
         let wasSelected = tab.id == selectedTabID
         if tab.sessionEntry.kind != .home {
-            let state = tab.sessionEntry.kind == .website && tab.loadedView?.isLoading == false
-                && tab.loadedView?.url?.absoluteString == tab.sessionEntry.value ? tab.loadedView?.interactionState : nil
+            let state = tab.sleepState ?? (tab.sessionEntry.kind == .website && tab.loadedView?.isLoading == false
+                && tab.loadedView?.url?.absoluteString == tab.sessionEntry.value ? tab.loadedView?.interactionState : nil)
             recentlyClosedTabs.insert(ClosedTab(entry: tab.sessionEntry, state: state, pinned: tab.isPinned, visitID: tab.visitID), at: 0)
             if recentlyClosedTabs.count > 12 { recentlyClosedTabs.removeLast() }
         }
@@ -2239,7 +2406,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     @objc private func navigateFromAddressField(_ sender: NSSearchField) {
         guard let tab = selectedTab else { return }
         if addressPopover?.isShown == true { addressPopover.performClose(nil) }
-        navigate(sender.stringValue, in: tab)
+        let input = sender.stringValue
+        window.makeFirstResponder(nil)
+        navigate(input, in: tab)
     }
 
     @objc private func focusAddress() {
@@ -2273,6 +2442,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard let tab = tab(for: webView) else { return }
+        tab.sleepingTitle = nil
+        tab.lastAccent = webView.themeColor
         if tab.isInternalPage { tab.visitID = nil }
         if !tab.isInternalPage, let url = webView.url,
            ["https", "http"].contains(url.scheme?.lowercased() ?? "") {
@@ -2438,5 +2609,112 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         child.hasLoaded = true
         selectTab(child)
         return child.webView
+    }
+}
+
+extension AppDelegate {
+    private var activeAccent: NSColor {
+        guard UserDefaults.standard.bool(forKey: Velocity.themeKey),
+              let color = selectedTab?.lastAccent?.usingColorSpace(.deviceRGB),
+              color.saturationComponent > 0.18, color.alphaComponent > 0.4 else { return .systemIndigo }
+        return NSColor(calibratedHue: color.hueComponent, saturation: min(0.8, max(0.46, color.saturationComponent)),
+                       brightness: 0.78, alpha: 1)
+    }
+
+    @objc private func cycleLayout() {
+        layoutMode = (layoutMode + 1) % 3
+        UserDefaults.standard.set(layoutMode, forKey: Velocity.layoutKey)
+        applyLayout()
+        if let tab = selectedTab { reveal(tab) }
+    }
+
+    private func applyLayout() {
+        let side = layoutMode != 0
+        NSLayoutConstraint.deactivate(horizontal + vertical)
+        tabBar.orientation = side ? .vertical : .horizontal
+        tabBar.alignment = side ? .centerX : .centerY
+        tabBar.edgeInsets = side ? NSEdgeInsets(top: 6, left: 0, bottom: 8, right: 0) : NSEdgeInsets(top: 0, left: 6, bottom: 0, right: 6)
+        scrollTabs.hasHorizontalScroller = !side
+        scrollTabs.hasVerticalScroller = side
+        scrollTabs.autohidesScrollers = true
+        strip.material = side ? .sidebar : .titlebar
+        sidebarWidth.constant = layoutMode == 2 ? 68 : 240
+        for tab in tabs { sizeTab(tab) }
+        NSLayoutConstraint.activate(side ? vertical : horizontal)
+        layoutButton.toolTip = (layoutMode == 0 ? "Show vertical tabs" : layoutMode == 1 ? "Collapse sidebar" : "Show horizontal tabs") + " · ⇧⌘B"
+        scrollTabs.contentView.scroll(to: .zero)
+    }
+
+    private func sizeTab(_ tab: BrowserTab) {
+        let compact = layoutMode == 2
+        tab.button.imagePosition = compact ? .imageOnly : .imageLeading
+        tab.button.alignment = compact ? .center : .left
+        if compact {
+            if tab.itemView.arrangedSubviews.contains(tab.closeButton) {
+                tab.itemView.removeArrangedSubview(tab.closeButton)
+                tab.closeButton.removeFromSuperview()
+            }
+        } else if !tab.itemView.arrangedSubviews.contains(tab.closeButton) {
+            tab.itemView.addArrangedSubview(tab.closeButton)
+        }
+        let width: CGFloat = compact ? 38 : (tab.isPinned ? 44 : 178)
+        tab.button.constraints.first { $0.firstAttribute == .width && $0.secondItem == nil }?.constant = width
+        tab.itemView.constraints.first { $0.firstAttribute == .width && $0.secondItem == nil }?.constant = width + (compact ? 4 : 30)
+    }
+
+    private func reveal(_ tab: BrowserTab) {
+        DispatchQueue.main.async { [weak self, weak tab] in
+            guard let self, let tab, self.selectedTab === tab else { return }
+            self.window.contentView?.layoutSubtreeIfNeeded()
+            tab.itemView.scrollToVisible(tab.itemView.bounds)
+        }
+    }
+
+    @objc private func showPerformance() {
+        velocityPanel.show(anchor: performanceButton, metrics: { [weak self] in
+            guard let self else { return (0,0,0) }
+            let loaded = self.tabs.filter(\.hasLoaded).count
+            let sleeping = self.tabs.filter(\.isSleeping).count
+            return (loaded, sleeping, self.tabs.count - loaded - sleeping)
+        }, action: { [weak self] key in
+            guard let self else { return }
+            if key == "sleepNow" { self.sleepBackground() }
+            if key == Velocity.themeKey { self.updateTabStyles() }
+        })
+    }
+
+    @objc private func sleepIdle() {
+        if UserDefaults.standard.bool(forKey: Velocity.sleepKey) { sleepBackground(automatic: true) }
+    }
+
+    private func sleepBackground(automatic: Bool = false) {
+        for tab in tabs where tab.id != selectedTabID && !tab.isPinned {
+            guard let view = tab.loadedView, !view.isLoading, !tab.isInternalPage,
+                  let url = view.url, url.absoluteString == tab.sessionEntry.value,
+                  !automatic || Date().timeIntervalSince(tab.idleSince) >= Velocity.idleTime else { continue }
+            let since = tab.idleSince
+            view.requestMediaPlaybackState { [weak self, weak tab, weak view] state in
+                guard let self, let tab, let view, state == .none, tab.loadedView === view else { return }
+                view.evaluateJavaScript(Velocity.safeToSleep, in: nil, in: .defaultClient) { [weak self, weak tab, weak view] result in
+                    guard let self, let tab, let view, case .success(let value) = result, value as? Bool == true,
+                          self.tabs.contains(where: { $0 === tab }), self.selectedTab !== tab,
+                          !tab.isPinned, tab.idleSince == since, tab.loadedView === view,
+                          !view.isLoading, view.url == url, view.cameraCaptureState == .none,
+                          view.microphoneCaptureState == .none, let snapshot = view.interactionState,
+                          !self.downloads.contains(where: { $0.state == .waiting || $0.state == .downloading }) else { return }
+                    tab.sleepState = snapshot
+                    tab.sleepingTitle = view.title ?? tab.button.title
+                    tab.progressObservation = nil
+                    tab.titleObservation = nil
+                    tab.faviconRequestID = nil
+                    view.navigationDelegate = nil
+                    view.uiDelegate = nil
+                    tab.loadedView = nil
+                    tab.hasLoaded = false
+                    tab.button.image = NSImage(systemSymbolName: "moon.zzz", accessibilityDescription: "Sleeping tab")
+                    self.updateTab(tab)
+                }
+            }
+        }
     }
 }

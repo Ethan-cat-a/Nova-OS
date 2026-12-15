@@ -15,7 +15,7 @@ let package = Package(
             name: "NovaOS",
             dependencies: [.product(name: "Sparkle", package: "Sparkle")],
             path: "Sources",
-            sources: ["Intelligence.swift", "Discovery.swift", "NovaOSApp.swift", "NovaNavigation.swift", "OrbitBrowserTools.swift", "FlowBrowserUI.swift", "FlowState.swift", "MorphDimensionState.swift", "MorphDimensionUI.swift"]
+            sources: ["Velocity.swift", "Intelligence.swift", "Discovery.swift", "NovaOSApp.swift", "NovaNavigation.swift", "OrbitBrowserTools.swift", "FlowBrowserUI.swift", "FlowState.swift", "MorphDimensionState.swift", "MorphDimensionUI.swift"]
         ),
         .testTarget(name: "NovaOSTests", dependencies: ["NovaOS"], path: "Tests/NovaOSTests")
     ]
