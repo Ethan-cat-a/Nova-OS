@@ -1,7 +1,7 @@
 import AppKit
 import WebKit
 
-/// Lightweight, native command/search popover shared by NOVA's tab and navigation actions.
+/// Lightweight, native command/search popover shared by Vaeltrio's tab and navigation actions.
 @MainActor
 final class OrbitCommandPaletteController: NSObject, NSSearchFieldDelegate {
     struct Item {
@@ -49,7 +49,7 @@ final class OrbitCommandPaletteController: NSObject, NSSearchFieldDelegate {
             content.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -14)
         ])
 
-        let heading = NSTextField(labelWithString: "NOVA COMMAND BAR")
+        let heading = NSTextField(labelWithString: "Vaeltrio COMMAND BAR")
         heading.font = .systemFont(ofSize: 10, weight: .semibold)
         heading.textColor = .secondaryLabelColor
         content.addArrangedSubview(heading)

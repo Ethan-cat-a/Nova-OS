@@ -52,7 +52,7 @@ enum MorphController {
     static func show(for webView: WKWebView) {
         guard let url = webView.url, MorphEffect.origin(url) != nil else { return }
         let alert = NSAlert()
-        alert.messageText = "NOVA Morph"
+        alert.messageText = "Vaeltrio Morph"
         alert.informativeText = "Describe a change, or choose a preset. Morph uses reviewed local styles, never sends the page to AI, and leaves website controls intact. You can reset at any time."
         let box = NSStackView()
         box.orientation = .vertical
@@ -183,7 +183,7 @@ final class DimensionController: NSObject, NSWindowDelegate, WKNavigationDelegat
         openInBrowser = open
         let window = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 1050, height: 720),
                              styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-        window.title = "NOVA Dimension — \(name)"
+        window.title = "Vaeltrio Dimension — \(name)"
         window.minSize = NSSize(width: 760, height: 450)
         window.isReleasedWhenClosed = false
         window.delegate = self

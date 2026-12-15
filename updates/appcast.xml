@@ -1,24 +1,24 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
   <channel>
-    <title>Nova OS Updates</title>
+    <title>Vaeltrio Updates</title>
     <link>https://github.com/Ethan-cat-a/Nova-OS</link>
-    <description>Updates for Nova OS for Mac</description>
+    <description>Updates for Vaeltrio for Mac</description>
     <language>en</language>
     <item>
-      <title>Nova OS 1.4.3</title>
-      <pubDate>Mon, 30 Nov 2026 20:56:01 +0800</pubDate>
-      <sparkle:version>15</sparkle:version>
-      <sparkle:shortVersionString>1.4.3</sparkle:shortVersionString>
+      <title>Vaeltrio 1.5.0</title>
+      <pubDate>Tue, 15 Dec 2026 14:49:11 +0800</pubDate>
+      <sparkle:version>16</sparkle:version>
+      <sparkle:shortVersionString>1.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Nova OS 1.4.3</h2>
+      <description><![CDATA[<h2>Vaeltrio 1.5.0</h2>
 <ul>
-  <li>Save a Space as a NOVA Trail and reopen its pages later; Trail names and addresses stay on this Mac.</li>
-  <li>Compare two open web pages side by side in a dedicated NOVA window.</li>
-  <li>Open the NOVA Command Bar from the toolbar or with Command-K to find tabs and run Trail or Compare actions.</li>
-  <li>Keeps NOVA Search, the optional Google AI Overview link, NOVA Morph, NOVA Dimension, Spaces, and Focus Reader.</li>
+  <li>Save a Space as a Vaeltrio Trail and reopen its pages later; Trail names and addresses stay on this Mac.</li>
+  <li>Compare two open web pages side by side in a dedicated Vaeltrio window.</li>
+  <li>Open the Vaeltrio Command Bar from the toolbar or with Command-K to find tabs and run Trail or Compare actions.</li>
+  <li>Keeps Vaeltrio Search, the optional Google AI Overview link, Vaeltrio Morph, Vaeltrio Dimension, Spaces, and Focus Reader.</li>
 </ul>]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.4.3/Nova-OS-1.4.3-build15.zip" length="3383506" type="application/octet-stream" sparkle:edSignature="yGKiaOMQO6ZOgO01x/T16LRe30vKgwD0yv4N0teAr8EIy+VcnMaLwyhVLhEjUrWN39RkxJmW4Bq18xQWXITJDQ==" />
+      <enclosure url="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.5.0/Vaeltrio-1.5.0-build16.zip" length="2730561" type="application/octet-stream" sparkle:edSignature="LxrAodmyN+7zeP1DKQFqEskkDbZbCDsUR8nI4IcHxsGcGqGiFpQWS1f5+FipskTKQus2J+E0ipOUsr3vprcXCg==" />
     </item>
   </channel>
 </rss>

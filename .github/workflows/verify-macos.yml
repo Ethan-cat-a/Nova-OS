@@ -1,4 +1,4 @@
-name: Verify NOVA Dimension macOS
+name: Verify Vaeltrio macOS
 
 on:
   push:
@@ -51,15 +51,15 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist)"
-          test -f "dist/Nova-OS-Installer.pkg"
+          test -f "dist/Vaeltrio-Installer.pkg"
           test -d "dist/Nova OS.app"
           /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "dist/Nova OS.app/Contents/Info.plist" | grep -x "$VERSION"
           codesign --verify --deep --strict "dist/Nova OS.app"
       - name: Save beta installer for manual QA
         uses: actions/upload-artifact@v4
         with:
-          name: NOVA-OS-macOS-Beta
-          path: dist/Nova-OS-Installer.pkg
+          name: Vaeltrio-macOS-Beta
+          path: dist/Vaeltrio-Installer.pkg
           if-no-files-found: error
           retention-days: 7
 

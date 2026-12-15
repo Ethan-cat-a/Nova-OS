@@ -62,7 +62,7 @@ final class FlowGalleryController: NSObject {
             styleMask: [.titled, .closable, .resizable],
             backing: .buffered, defer: false
         )
-        screen.title = "NOVA Flow — Tab Gallery"
+        screen.title = "Vaeltrio Flow — Tab Gallery"
         screen.minSize = NSSize(width: 610, height: 370)
         screen.isReleasedWhenClosed = false
         screen.appearance = nil
@@ -173,7 +173,7 @@ final class FlowReaderController: NSObject {
             styleMask: [.titled, .closable, .resizable],
             backing: .buffered, defer: false
         )
-        reader.title = "NOVA Focus Reader — \(String(title.prefix(90)))"
+        reader.title = "Vaeltrio Focus Reader — \(String(title.prefix(90)))"
         reader.minSize = NSSize(width: 490, height: 380)
         reader.isReleasedWhenClosed = false
         reader.appearance = nil
@@ -286,7 +286,7 @@ final class FlowTrailsController: NSObject {
             styleMask: [.titled, .closable, .resizable],
             backing: .buffered, defer: false
         )
-        window.title = "NOVA Trails"
+        window.title = "Vaeltrio Trails"
         window.minSize = NSSize(width: 500, height: 380)
         window.isReleasedWhenClosed = false
         window.appearance = nil
@@ -415,7 +415,7 @@ struct FlowCompareItem {
     let url: URL
 }
 
-/// Side-by-side WebKit previews of pages already open in NOVA.
+/// Side-by-side WebKit previews of pages already open in Vaeltrio.
 @MainActor
 final class FlowCompareController: NSObject, WKNavigationDelegate {
     private var panel: NSPanel?
@@ -441,7 +441,7 @@ final class FlowCompareController: NSObject, WKNavigationDelegate {
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered, defer: false
         )
-        window.title = "NOVA Compare"
+        window.title = "Vaeltrio Compare"
         window.minSize = NSSize(width: 740, height: 480)
         window.isReleasedWhenClosed = false
         window.appearance = nil
@@ -461,7 +461,7 @@ final class FlowCompareController: NSObject, WKNavigationDelegate {
             content.bottomAnchor.constraint(equalTo: shell.bottomAnchor, constant: -18)
         ])
 
-        let heading = NSTextField(labelWithString: "NOVA COMPARE")
+        let heading = NSTextField(labelWithString: "Vaeltrio COMPARE")
         heading.font = .systemFont(ofSize: 11, weight: .semibold)
         heading.textColor = .secondaryLabelColor
         content.addArrangedSubview(heading)

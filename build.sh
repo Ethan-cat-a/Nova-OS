@@ -3,8 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 OUTPUT="${1:-$ROOT/dist/Nova OS.app}"
-APP_BASENAME="$(basename "$OUTPUT" .app | tr ' ' '-')"
-PACKAGE="$(dirname "$OUTPUT")/${APP_BASENAME}-Installer.pkg"
+PACKAGE="$(dirname "$OUTPUT")/Vaeltrio-Installer.pkg"
 BUILD_DIR="$ROOT/build"
 SPM_DIR="$BUILD_DIR/SwiftPM"
 CONTENTS="$OUTPUT/Contents"
@@ -17,7 +16,7 @@ UPDATES="$ROOT/updates"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$ROOT/Info.plist")"
 BUILD_NUMBER="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$ROOT/Info.plist")"
 APPCAST_URL_PREFIX="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v$VERSION"
-UPDATER_ZIP="$UPDATES/Nova-OS-$VERSION-build$BUILD_NUMBER.zip"
+UPDATER_ZIP="$UPDATES/Vaeltrio-$VERSION-build$BUILD_NUMBER.zip"
 
 export SWIFT_MODULE_CACHE_PATH="$BUILD_DIR/SwiftModuleCache"
 export CLANG_MODULE_CACHE_PATH="$BUILD_DIR/ClangModuleCache"
@@ -90,8 +89,7 @@ cp "$ROOT/Info.plist" "$CONTENTS/Info.plist"
 swiftc -module-cache-path "$BUILD_DIR/SwiftModuleCache" \
   -Xcc "-fmodules-cache-path=$BUILD_DIR/ClangModuleCache" \
   "$ROOT/scripts/generate-icon.swift" -o "$BUILD_DIR/generate-icon"
-"$BUILD_DIR/generate-icon" "$ROOT/assets/nova-icon-background.png" "$ICON_PNG"
-cp "$ICON_PNG" "$ROOT/assets/nova-icon.png"
+"$BUILD_DIR/generate-icon" "$ROOT/site/logo.svg" "$ICON_PNG"
 
 make_icon() {
   local size="$1"
@@ -124,13 +122,13 @@ pkgbuild --component "$OUTPUT" --install-location /Applications \
 
 if [[ "$SIGN_SPARKLE" == true ]]; then
   ditto -c -k --sequesterRsrc --keepParent "$OUTPUT" "$UPDATER_ZIP"
-  cat > "$UPDATES/Nova OS $VERSION.html" <<HTML
-<h2>Nova OS $VERSION</h2>
+  cat > "$UPDATES/Vaeltrio $VERSION.html" <<HTML
+<h2>Vaeltrio $VERSION</h2>
 <ul>
-  <li>Save a Space as a NOVA Trail and reopen its pages later; Trail names and addresses stay on this Mac.</li>
-  <li>Compare two open web pages side by side in a dedicated NOVA window.</li>
-  <li>Open the NOVA Command Bar from the toolbar or with Command-K to find tabs and run Trail or Compare actions.</li>
-  <li>Keeps NOVA Search, the optional Google AI Overview link, NOVA Morph, NOVA Dimension, Spaces, and Focus Reader.</li>
+  <li>Save a Space as a Vaeltrio Trail and reopen its pages later; Trail names and addresses stay on this Mac.</li>
+  <li>Compare two open web pages side by side in a dedicated Vaeltrio window.</li>
+  <li>Open the Vaeltrio Command Bar from the toolbar or with Command-K to find tabs and run Trail or Compare actions.</li>
+  <li>Keeps Vaeltrio Search, the optional Google AI Overview link, Vaeltrio Morph, Vaeltrio Dimension, Spaces, and Focus Reader.</li>
 </ul>
 HTML
 

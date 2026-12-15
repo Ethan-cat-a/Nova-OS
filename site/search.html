@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f8f8fa">
-  <meta name="description" content="Search the web with NOVA OS. Discover links, images, videos, and news with a fast, focused interface.">
-  <title>NOVA Search — NOVA OS</title>
+  <meta name="description" content="Search the web with Vaeltrio. Discover links, images, videos, and news with a fast, focused interface.">
+  <title>Vaeltrio Search — Vaeltrio</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <style>
     :root {
@@ -99,16 +99,16 @@
 <body>
   <header class="topbar">
     <div class="wrap topinner">
-      <a href="/" class="brand" aria-label="NOVA OS home"><img src="logo.svg" width="36" height="36" alt="">NOVA <span>OS</span></a>
+      <a href="/" class="brand" aria-label="Vaeltrio home"><img src="logo.svg" width="36" height="36" alt="">Vaeltrio</a>
       <nav class="toplinks" aria-label="Site navigation">
         <a href="/">Home</a>
         <a href="/#features">Features</a>
-        <a class="download" href="/#download">Get NOVA OS ↗</a>
+        <a class="download" href="/#download">Get Vaeltrio ↗</a>
       </nav>
     </div>
   </header>
   <main class="wrap">
-    <p class="eyebrow">NOVA OS · LIVE WEB SEARCH</p>
+    <p class="eyebrow">Vaeltrio · LIVE WEB SEARCH</p>
     <h1>Search with <em>clarity.</em></h1>
     <p class="lede">The web, without the clutter. Explore real results from across the internet.</p>
     <form class="search-form" action="search.html" method="get" role="search">
@@ -133,7 +133,7 @@
       <a href="?q=learn+Swift">Learn Swift</a>
     </div>
   </main>
-  <footer><div class="wrap"><span>NOVA OS Search · Powered by third-party search results</span><a href="/">Back to NOVA OS ↗</a></div></footer>
+  <footer><div class="wrap"><span>Vaeltrio Search · Powered by third-party search results</span><a href="/">Back to Vaeltrio ↗</a></div></footer>
   <script>
     (() => {
       "use strict";
@@ -201,7 +201,7 @@
       async function search() {
         if (!query) { message("Explore something new.", "Type a topic in the search box above, or choose a suggested search."); return; }
         examples.hidden = true;
-        document.title = query + " — NOVA Search";
+        document.title = query + " — Vaeltrio Search";
         status.textContent = "Finding " + type + " results for “" + query + "”…";
         results.setAttribute("aria-busy", "true");
         message("Searching the web…", "Looking up current results.");

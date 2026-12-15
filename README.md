@@ -1,56 +1,49 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/Ethan-cat-a/Nova-OS/main/assets/nova-icon.png" alt="NOVA OS app icon" width="160" />
-  <h1>NOVA OS for Mac</h1>
-  <p><strong>Search, browse, and shape your web workspace.</strong></p>
+  <img src="site/logo.svg" alt="Vaeltrio app icon" width="160" />
+  <h1>Vaeltrio for Mac</h1>
+  <p><strong>A browser for following ideas wherever they lead.</strong></p>
   <p>
-    <img src="https://img.shields.io/badge/macOS-13%2B-5967e8?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 13 or later" />
-    <img src="https://img.shields.io/badge/Apple_Silicon-Intel-7654df?style=for-the-badge" alt="Apple Silicon and Intel" />
-    <img src="https://img.shields.io/badge/version-1.4.3-172146?style=for-the-badge" alt="Version 1.4.3" />
+    <img src="https://img.shields.io/badge/macOS-13%2B-5368E8?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 13 or later" />
+    <img src="https://img.shields.io/badge/Apple_Silicon-Intel-308E9F?style=for-the-badge" alt="Apple silicon and Intel" />
+    <img src="https://img.shields.io/badge/version-1.5.0-26324B?style=for-the-badge" alt="Version 1.5.0" />
   </p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.4.3/Nova-OS-Installer.pkg"><strong>↓ Download NOVA OS 1.4.3</strong></a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.5.0/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 1.5.0</strong></a>
     &nbsp; · &nbsp;
-    <a href="https://nova-os-browser.vercel.app/">Official NOVA OS website</a>
+    <a href="https://nova-os-browse.vercel.app/">Official website</a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v1.4.3">Release notes</a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v1.5.0">Release notes</a>
   </p>
 </div>
 
 ---
 
-NOVA OS is a native macOS browser built with WebKit. It brings NOVA Search, everyday websites, and saved workspaces together in one app.
+**Vaeltrio** is a native macOS browser built with WebKit. Search the web, keep related tabs in Spaces, save a Trail to return to later, and compare two pages side by side.
 
-## NOVA OS 1.4.3 — Trails and Compare
+## Vaeltrio 1.5.0 — A new name for your browser
 
-NOVA OS 1.4.3 adds three connected ways to move through research: save a Space as a Trail, compare open web pages side by side, and reach browser actions from the NOVA Command Bar. Trails keep their tab names and addresses on this Mac; they do not save page contents.
+This release brings the Vaeltrio name and icon across the Mac app, search experience, website, and project. It keeps your existing Spaces, bookmarks, history, update channel, and settings.
 
-- **NOVA Morph** (`⌘⇧M`) applies reversible, reviewed page styles locally. Choose a preset or describe a supported change; no page content is sent to AI.
-- **NOVA Dimension** (`⌘⇧D`) gives each Space a persistent canvas for website cards and private notes. Load up to four temporary live previews at once.
-- **NOVA Flow** keeps up to eight named Spaces, persistent tabs, pinned and reorderable tabs, and Visual Tab Gallery (`⌘⇧G`). Save a Space as a **NOVA Trail**, then add its tabs back later. Compare two open sites side by side (`⌘⇧C`).
-- **NOVA Command Bar** (`⌘K`) searches tabs, bookmarks, history, and commands. Open it from the new toolbar button or run Trail and Compare actions from it.
-- **NOVA Search** offers All, Images, Videos, and News. Its optional **Google AI Overview** link opens Google for the current query; NOVA Search stays the default, and Google decides when an overview appears. The address bar also opens websites and suggests recent destinations.
+- **Vaeltrio Search** brings web, image, video, and news results together. The optional Google AI Overview link opens Google for your query.
+- **Spaces and Trails** keep projects organized. Save a Space’s tab names and addresses as a Trail, then reopen those pages later.
+- **Compare View** shows two open websites side by side in a dedicated window (`⌘⇧C`).
+- **Command Bar** (`⌘K`) searches tabs, bookmarks, history, and browser actions.
+- **Morph** applies reversible page styles locally; **Dimension** gives each Space a canvas for websites and notes.
+- **Focus Reader**, pinned tabs, tab gallery, HTTPS completion, bookmarks, downloads, and session restore round out everyday browsing.
 
-## Browse in your own rhythm
-
-The built-in browser uses macOS WebKit; it does not add Google Chrome. It supports back, forward, reload, HTTPS completion, bookmarks, history, downloads, and session restore. Saved workspace state stays on this Mac. Website browsing and fresh search results require an internet connection.
-
-| Search | Spaces | Dimension |
-| --- | --- | --- |
-| Switch between All, Images, Videos, and News | Keep tabs and canvas boards organized by project | Gather websites and notes on a zoomable canvas |
+The browser uses Apple’s WebKit and does not install Google Chrome. Saved browser state stays on this Mac. Websites and fresh search results need an internet connection.
 
 ## Automatic updates
 
-NOVA OS 1.4.3 (build 15) includes a Sparkle-signed update archive. Sparkle verifies it with the public key embedded in the app. Existing installations that use the matching key can receive the update through the appcast feed.
-
-The app bundle is ad-hoc code-signed. The installer package is not Developer ID signed or notarized, so macOS may require approval in **System Settings → Privacy & Security** when installing it.
+Vaeltrio keeps the existing macOS bundle identifier, Sparkle feed, and app bundle path so current NOVA OS installations can update without losing their settings. The app bundle is ad-hoc code-signed; the installer is not Developer ID signed or notarized, so macOS may ask for approval when opening it.
 
 ## Install
 
-1. Download **NOVA OS 1.4.3** above.
-2. Open `Nova-OS-Installer.pkg` and follow the Installer steps.
-3. Find **NOVA OS** in `/Applications`.
+1. Download [Vaeltrio 1.5.0](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.5.0/Vaeltrio-Installer.pkg).
+2. Open `Vaeltrio-Installer.pkg` and follow the Installer steps.
+3. Find **Vaeltrio** in `/Applications`.
 
-NOVA OS requires macOS 13 or later and an internet connection.
+Vaeltrio requires macOS 13 or later and supports Apple silicon and Intel Macs.
 
 ## Build from source
 
@@ -60,6 +53,6 @@ On a Mac with Swift and the macOS SDK installed:
 ./build.sh
 ```
 
-With `.secrets/sparkle-ed25519.private`, the script builds the universal app, installer, signed update archive, and appcast. `NOVA_INSTALLER_ONLY=1 ./build.sh` builds an installer without a Sparkle update archive. The first build needs network access to resolve Sparkle.
+The build creates `dist/Nova OS.app`, a Vaeltrio installer, and—when the local Sparkle signing key is available—a signed update archive and appcast entry. The existing app bundle path is kept so Sparkle updates can replace the installed app in place. `NOVA_INSTALLER_ONLY=1 ./build.sh` creates an installer without a Sparkle update archive.
 
-The private signing key belongs in the ignored `.secrets/` directory and is never committed. Keep a secure backup: future update archives must use the same key. Its matching public key is embedded in `Info.plist`.
+The Sparkle private key belongs in the ignored `.secrets/` directory and must never be committed. Keep a secure backup so future update archives can use the matching public key embedded in `Info.plist`.
