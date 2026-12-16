@@ -5,20 +5,30 @@
   <p>
     <img src="https://img.shields.io/badge/macOS-13%2B-5368E8?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 13 or later" />
     <img src="https://img.shields.io/badge/Apple_Silicon-Intel-308E9F?style=for-the-badge" alt="Apple silicon and Intel" />
-    <img src="https://img.shields.io/badge/version-1.8.0-26324B?style=for-the-badge" alt="Version 1.8.0" />
+    <img src="https://img.shields.io/badge/version-1.9.0-26324B?style=for-the-badge" alt="Version 1.9.0" />
   </p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.8.0/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 1.8.0</strong></a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.9.0/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 1.9.0</strong></a>
     &nbsp; · &nbsp;
     <a href="https://nova-os-browse.vercel.app/">Official website</a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v1.8.0">Release notes</a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v1.9.0">Release notes</a>
   </p>
 </div>
 
 ---
 
 **Vaeltrio** is a native macOS browser built with WebKit. Search the web, keep related tabs in Spaces, save a Trail to return to later, and compare two pages side by side.
+
+[View the 2.0.0 Caelvyr Desktop roadmap](docs/Roadmap-2.0.0.md)
+
+## Vaeltrio 1.9.0 — Caelvyr and contextual tabs
+
+Horizontal and vertical tabs show a second line with the site and page path or your search query. Hover to see the page description when available.
+
+Press **⌘J** for Caelvyr. Choose **Summarize** to preview page text or highlight a passage and press **⇧⌘J** for Lens. Edit the question and excerpt, then choose **Send**. Each request stands alone. Switching tabs or closing the panel clears the preview and answer.
+
+Sending starts a separate guest session through Supabase. Vaeltrio stores its refresh token in macOS Keychain. Your question and any reviewed excerpt go through the Caelvyr gateway and OpenRouter to the model provider. Avoid sending sensitive text. You can review up to 12,000 characters from the article, page or selection.
 
 ## Vaeltrio 1.8.0 — Velocity
 
@@ -54,11 +64,11 @@ The browser uses Apple’s WebKit and does not install Google Chrome. Saved brow
 
 ## Automatic updates
 
-Vaeltrio keeps the existing macOS bundle identifier, Sparkle feed, and app bundle path so current NOVA OS installations can update without losing their settings. The app bundle is ad-hoc code-signed; the installer is not Developer ID signed or notarized, so macOS may ask for approval when opening it.
+Vaeltrio keeps the existing macOS bundle identifier, and Sparkle feed so current NOVA OS installations can update without losing their settings. The app bundle is ad-hoc code-signed; the installer is not Developer ID signed or notarized, so macOS may ask for approval when opening it.
 
 ## Install
 
-1. Download [Vaeltrio 1.8.0](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.8.0/Vaeltrio-Installer.pkg).
+1. Download [Vaeltrio 1.9.0](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v1.9.0/Vaeltrio-Installer.pkg).
 2. Open `Vaeltrio-Installer.pkg` and follow the Installer steps.
 3. Find **Vaeltrio** in `/Applications`.
 
@@ -72,6 +82,6 @@ On a Mac with Swift and the macOS SDK installed:
 ./build.sh
 ```
 
-The build creates `dist/Nova OS.app`, a Vaeltrio installer, and—when the local Sparkle signing key is available—a signed update archive and appcast entry. The existing app bundle path is kept so Sparkle updates can replace the installed app in place. `NOVA_INSTALLER_ONLY=1 ./build.sh` creates an installer without a Sparkle update archive.
+The build creates `dist/Vaeltrio.app`, a Vaeltrio installer, and—when the local Sparkle signing key is available—a signed update archive and appcast entry. The bundle identifier remains `com.novaos.desktop` for compatibility with existing installations. `NOVA_INSTALLER_ONLY=1 ./build.sh` creates an installer without a Sparkle update archive.
 
 The Sparkle private key belongs in the ignored `.secrets/` directory and must never be committed. Keep a secure backup so future update archives can use the matching public key embedded in `Info.plist`.

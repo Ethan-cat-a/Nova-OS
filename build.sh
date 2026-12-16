@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-OUTPUT="${1:-$ROOT/dist/Nova OS.app}"
+OUTPUT="${1:-$ROOT/dist/Vaeltrio.app}"
 PACKAGE="$(dirname "$OUTPUT")/Vaeltrio-Installer.pkg"
 BUILD_DIR="$ROOT/build"
 SPM_DIR="$BUILD_DIR/SwiftPM"
@@ -125,9 +125,9 @@ if [[ "$SIGN_SPARKLE" == true ]]; then
   cat > "$UPDATES/Vaeltrio $VERSION.html" <<HTML
 <h2>Vaeltrio $VERSION</h2>
 <ul>
-  <li>Cycle between horizontal tabs, vertical tabs and a compact sidebar with Shift-Command-B.</li>
-  <li>Open Performance with Shift-Command-P for sleeping tabs, hover loading and website accents.</li>
-  <li>Search decks, notes, watches and Trails in Command Center, or switch to open tabs from the address bar.</li>
+  <li>See a website or search query below tab titles and hover for available page descriptions.</li>
+  <li>Ask Caelvyr with Command-J or explain selected text with Shift-Command-J.</li>
+  <li>Review and edit your excerpt before sending it to Caelvyr and its AI provider.</li>
 </ul>
 HTML
 

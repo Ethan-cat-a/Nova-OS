@@ -5,6 +5,30 @@ import WebKit
 final class FlowDraggableTabButton: NSButton, NSDraggingSource {
     static let tabPasteboardType = NSPasteboard.PasteboardType("com.novaos.flow.tab-id")
     private var draggingTab = false
+    var subtitle = "" { didSet { needsDisplay = true } }
+
+    static func context(url: URL?, search: String?, sleeping: Bool) -> String {
+        let prefix = sleeping ? "Asleep · " : ""
+        if let search, !search.isEmpty { return prefix + "Search · " + search }
+        guard let host = url?.host, let url else { return "Vaeltrio · Start page" }
+        let domain = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        let page = url.lastPathComponent.replacingOccurrences(of: "-", with: " ")
+        return prefix + domain + (page.isEmpty || page == "/" ? "" : " › " + page)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard !subtitle.isEmpty else { return super.draw(dirtyRect) }
+        image?.draw(in: NSRect(x: 4, y: bounds.midY - 8, width: 16, height: 16),
+                    from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        let style = NSMutableParagraphStyle()
+        style.lineBreakMode = .byTruncatingTail
+        func line(_ value: String, y: CGFloat, font: NSFont, color: NSColor) {
+            (value as NSString).draw(in: NSRect(x: 27, y: y, width: bounds.width - 29, height: 16),
+                withAttributes: [.font: font, .foregroundColor: color, .paragraphStyle: style])
+        }
+        line(title, y: bounds.midY - 15, font: font ?? .systemFont(ofSize: 12), color: .labelColor)
+        line(subtitle, y: bounds.midY + 1, font: .systemFont(ofSize: 10.5), color: .secondaryLabelColor)
+    }
 
     override func mouseDragged(with event: NSEvent) {
         guard !draggingTab, let identifier, bounds.width > 0 else { return }

@@ -338,6 +338,7 @@ private final class BrowserTab {
     var idleSince = Date()
     var sleepState: Any?
     var sleepingTitle: String?
+    var descriptionPreview: String?
     var lastAccent: NSColor?
     var isSleeping: Bool { sleepState != nil }
     var sessionEntry: SessionEntry
@@ -446,7 +447,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var highlightedSuggestion: Int?
     private var addressSuggestionEntries: [String: AddressSuggestion] = [:]
     private var tabs: [BrowserTab] = []
-    private var selectedTabID: UUID?
+    private let assistant = CaelvyrSidebar()
+    private var assistantWidth: NSLayoutConstraint!
+    private var selectedTabID: UUID? {
+        didSet { if oldValue != selectedTabID { assistant.reset() } }
+    }
     private var updaterController: SPUStandardUpdaterController!
     private var recentSearches: [SearchKey: CachedSearch] = [:]
     private var bookmarks: [Bookmark] = []
@@ -597,6 +602,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         container.autoresizingMask = [.width, .height]
         container.addSubview(tabStrip)
         container.addSubview(contentHost)
+        container.addSubview(assistant)
+        assistant.currentPage = { [weak self] in self?.selectedTab?.loadedView }
+        assistant.closePanel = { [weak self] in self?.toggleAssistant() }
+        assistantWidth = assistant.widthAnchor.constraint(equalToConstant: 0)
         container.addSubview(chrome)
         container.addSubview(progressIndicator)
         window.contentView = container
@@ -604,7 +613,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             chrome.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             chrome.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             tabStrip.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            contentHost.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            assistantWidth,
+            assistant.topAnchor.constraint(equalTo: chrome.bottomAnchor),
+            assistant.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            assistant.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            contentHost.trailingAnchor.constraint(equalTo: assistant.leadingAnchor),
             contentHost.topAnchor.constraint(equalTo: chrome.bottomAnchor),
             contentHost.bottomAnchor.constraint(equalTo: container.bottomAnchor),
             progressIndicator.leadingAnchor.constraint(equalTo: container.leadingAnchor),
@@ -617,7 +630,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         horizontal = [
             tabStrip.topAnchor.constraint(equalTo: container.topAnchor),
             tabStrip.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            tabStrip.heightAnchor.constraint(equalToConstant: 40),
+            tabStrip.heightAnchor.constraint(equalToConstant: 52),
             chrome.topAnchor.constraint(equalTo: tabStrip.bottomAnchor),
             contentHost.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             tabBar.heightAnchor.constraint(equalTo: tabScrollView.contentView.heightAnchor)
@@ -682,6 +695,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             bookmarkButton.centerYAnchor.constraint(equalTo: addressContainer.centerYAnchor)
         ])
 
+        let caelvyr = makeSymbolButton("sparkles", tooltip: "Ask Caelvyr · ⌘J", action: #selector(toggleAssistant))
+        caelvyr.contentTintColor = .systemIndigo
         intelligenceButton = makeSymbolButton("brain", tooltip: "Intelligence", action: #selector(showIntelligence))
         treeButton = makeSymbolButton("arrow.triangle.branch", tooltip: "Rabbit Holes  ·  ⌘⇧H", action: #selector(showTree))
         treeButton.contentTintColor = .systemIndigo
@@ -692,7 +707,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         brand.textColor = .secondaryLabelColor
         brand.setContentHuggingPriority(.required, for: .horizontal)
 
-        let bar = NSStackView(views: [layoutButton, brand, backButton, forwardButton, reloadButton, homeButton, addressContainer, intelligenceButton, treeButton, commandButton, performanceButton, downloadsButton])
+        let bar = NSStackView(views: [layoutButton, brand, backButton, forwardButton, reloadButton, homeButton, addressContainer, caelvyr, intelligenceButton, treeButton, commandButton, performanceButton, downloadsButton])
         bar.orientation = .horizontal
         bar.alignment = .centerY
         bar.distribution = .fill
@@ -701,6 +716,19 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         addressContainer.setContentHuggingPriority(.defaultLow, for: .horizontal)
         addressContainer.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         return bar
+    }
+
+    @objc private func toggleAssistant() {
+        let open = assistant.isHidden
+        assistantWidth.constant = open ? 318 : 0
+        if open { assistant.preparePanel() }
+        assistant.isHidden = !open
+        if !open { assistant.reset() }
+    }
+
+    @objc private func explainSelection() {
+        if assistant.isHidden { toggleAssistant() }
+        assistant.capture(selection: true)
     }
 
     private func configureAddressSuggestions() {
@@ -1535,7 +1563,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         itemView.spacing = 2
         itemView.translatesAutoresizingMaskIntoConstraints = false
         itemView.widthAnchor.constraint(equalToConstant: 208).isActive = true
-        itemView.heightAnchor.constraint(equalToConstant: 29).isActive = true
+        tabButton.heightAnchor.constraint(equalToConstant: 36).isActive = true
+        itemView.heightAnchor.constraint(equalToConstant: 40).isActive = true
 
         let tab = BrowserTab(id: id, button: tabButton, closeButton: closeButton, itemView: itemView, sessionEntry: entry)
         tab.isPinned = pinned
@@ -1646,7 +1675,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         tab.button.title = tab.isPinned ? "📌" : (tabTitle.count > 28 ? String(tabTitle.prefix(27)) + "…" : tabTitle)
         tab.button.menu?.items.first?.title = tab.isPinned ? "Unpin Tab" : "Pin Tab"
         sizeTab(tab)
-        tab.button.toolTip = (tab.isSleeping ? "Sleeping · " : "") + (tab.pageURL?.absoluteString ?? title)
+        tab.button.toolTip = [title, tab.descriptionPreview, tab.pageURL?.host].compactMap { $0 }.joined(separator: "\n")
         if tab.id == selectedTabID {
             window.title = title == NovaOS.appName || title.hasSuffix(" — \(NovaOS.appName)") ? title : "\(title) — \(NovaOS.appName)"
             if addressField.currentEditor() == nil { addressField.stringValue = displayAddress(for: tab.webView) }
@@ -1927,6 +1956,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         let saveTrailItem = NSMenuItem(title: "Save Current Space as Trail…", action: #selector(saveCurrentSpaceAsTrail), keyEquivalent: "")
         saveTrailItem.target = self
         fileMenu.addItem(saveTrailItem)
+        fileMenu.addItem(withTitle: "Toggle Caelvyr", action: #selector(toggleAssistant), keyEquivalent: "j").target = self
+        let lens = fileMenu.addItem(withTitle: "Explain Selection with Lens", action: #selector(explainSelection), keyEquivalent: "j")
+        lens.target = self
+        lens.keyEquivalentModifierMask = [.command, .shift]
         let trailsItem = NSMenuItem(title: "Open Vaeltrio Trails…", action: #selector(showSavedTrails), keyEquivalent: "")
         trailsItem.target = self
         fileMenu.addItem(trailsItem)
@@ -2426,8 +2459,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        if selectedTab?.loadedView === webView { assistant.reset() }
         updateNavigationButtons()
         if let tab = tab(for: webView) {
+            tab.descriptionPreview = nil
             tab.faviconURLString = nil
             tab.faviconRequestID = UUID()
             tab.button.image = NSImage(systemSymbolName: tab.isInternalPage ? "sparkle" : "globe", accessibilityDescription: "Page icon")
@@ -2454,6 +2489,13 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             tab.visitID = tree.visit(webView, from: tab.visitID)
             recordHistory(for: tab.sessionEntry, title: title.flatMap { $0.isEmpty ? nil : $0 } ?? url.host ?? url.absoluteString)
             rememberColor(webView, url: url)
+            let description = #"document.querySelector('meta[name="description" i],meta[property="og:description"]')?.content?.trim().slice(0,180)"#
+            webView.evaluateJavaScript(description, in: nil, in: .defaultClient) { [weak tab, weak webView] result in
+                guard let tab, let webView, tab.loadedView === webView, webView.url == url,
+                      case .success(let value) = result, let text = value as? String, !text.isEmpty else { return }
+                tab.descriptionPreview = text
+                tab.button.toolTip = [webView.title, text, url.host].compactMap { $0 }.joined(separator: "\n")
+            }
             scheduleSessionSave()
         }
         if !tab.isInternalPage, let url = webView.url {
@@ -2647,6 +2689,10 @@ extension AppDelegate {
 
     private func sizeTab(_ tab: BrowserTab) {
         let compact = layoutMode == 2
+        let context = FlowDraggableTabButton.context(url: tab.pageURL,
+            search: tab.sessionEntry.kind == .search ? tab.sessionEntry.value : nil, sleeping: tab.isSleeping)
+        (tab.button as? FlowDraggableTabButton)?.subtitle = compact || tab.isPinned ? "" : context
+        tab.button.setAccessibilityHelp(context)
         tab.button.imagePosition = compact ? .imageOnly : .imageLeading
         tab.button.alignment = compact ? .center : .left
         if compact {
