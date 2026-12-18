@@ -447,10 +447,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var highlightedSuggestion: Int?
     private var addressSuggestionEntries: [String: AddressSuggestion] = [:]
     private var tabs: [BrowserTab] = []
+    private let desktopBridge = DesktopBridge()
     private let assistant = CaelvyrSidebar()
     private var assistantWidth: NSLayoutConstraint!
     private var selectedTabID: UUID? {
-        didSet { if oldValue != selectedTabID { assistant.reset() } }
+        didSet { if oldValue != selectedTabID { assistant.reset(); desktopBridge.invalidate() } }
     }
     private var updaterController: SPUStandardUpdaterController!
     private var recentSearches: [SearchKey: CachedSearch] = [:]
@@ -494,6 +495,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         configureMenu()
         createWindow()
         restoreSession()
+        desktopBridge.page = { [weak self] in self?.selectedTab?.loadedView }
+        desktopBridge.start()
         sleepTimer = Timer.scheduledTimer(timeInterval: 60, target: self, selector: #selector(sleepIdle), userInfo: nil, repeats: true)
         intelligence.source = { [weak self] in self?.selectedTab?.loadedView }
         intelligence.open = { [weak self] url in
@@ -514,6 +517,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        desktopBridge.stop()
         dimension.close()
         saveSession()
     }
@@ -1299,6 +1303,13 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                 offer("Search Vaeltrio for “\(query)”", "Web search", "magnifyingglass", bonus: 5) { [weak self] in
                     guard let self, let tab = self.selectedTab else { return }
                     self.loadSearch(query, in: tab)
+                }
+            }
+        }
+        if desktopBridge.companion != nil {
+            for action in [DesktopAction.ask, .study, .patch] {
+                offer(action.label, action.detail.0, action.detail.1, bonus: 36) { [weak self] in
+                    self?.desktopBridge.capture(action)
                 }
             }
         }
@@ -2459,7 +2470,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        if selectedTab?.loadedView === webView { assistant.reset() }
+        if selectedTab?.loadedView === webView { assistant.reset(); desktopBridge.invalidate() }
         updateNavigationButtons()
         if let tab = tab(for: webView) {
             tab.descriptionPreview = nil
