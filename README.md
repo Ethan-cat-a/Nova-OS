@@ -5,14 +5,14 @@
   <p>
     <img src="https://img.shields.io/badge/macOS-13%2B-5368E8?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 13 or later" />
     <img src="https://img.shields.io/badge/Apple_Silicon-Intel-308E9F?style=for-the-badge" alt="Apple silicon and Intel" />
-    <img src="https://img.shields.io/badge/version-2.0.0-26324B?style=for-the-badge" alt="Version 2.0.0" />
+    <img src="https://img.shields.io/badge/version-2.1.0-26324B?style=for-the-badge" alt="Version 2.1.0" />
   </p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.0.0/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 2.0.0</strong></a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.1.0/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 2.1.0</strong></a>
     &nbsp; · &nbsp;
     <a href="https://nova-os-browse.vercel.app/">Official website</a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v2.0.0">Release notes</a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v2.1.0">Release notes</a>
   </p>
 </div>
 
@@ -20,7 +20,19 @@
 
 **Vaeltrio** is a native macOS browser built with WebKit. Search the web, keep related tabs in Spaces, save a Trail to return to later, and compare two pages side by side.
 
-## Vaeltrio 2.0.0 — Connected
+## Local build 2.0.1 · Ad and tracker blocking
+
+The shield beside the address field controls two independent WebKit filters. Both are on by default. You can allow a specific site without disabling protection elsewhere. Reload the page after changing a setting. Remove exceptions from **Allowed sites** in the shield menu.
+
+The bundled filters block common third-party advertising and tracking requests and hide known ad slots. They work offline and do not send browsing history to a filtering service. Ads served directly within a video or by the site itself may still appear.
+
+## Vaeltrio 2.1.0 — Split View and ad blocking
+
+- Press **⌘\\** to view two live tabs side by side, or right-click a tab and choose **Open in Split View**. Drag the divider to resize the panes. Repeat the shortcut to return to one tab.
+- Common third-party ads and trackers are blocked by default. Use the address bar shield to change filters or allow a site, then reload. Some ads served directly by a site may still appear.
+- Ghost Tabs and Watchlist release temporary views when previews and checks end.
+
+## Connected with Caelvyr
 
 With [Caelvyr 2.12.0 for Mac](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.12.0) installed, press **⌘K** and type **Caelvyr**. Explain a selection in a floating bubble, draft a study guide for PDF or DOCX export, or review a patch against local project files.
 
@@ -74,7 +86,7 @@ Vaeltrio keeps the existing macOS bundle identifier, and Sparkle feed so current
 
 ## Install
 
-1. Download [Vaeltrio 2.0.0](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.0.0/Vaeltrio-Installer.pkg).
+1. Download [Vaeltrio 2.1.0](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.1.0/Vaeltrio-Installer.pkg).
 2. Open `Vaeltrio-Installer.pkg` and follow the Installer steps.
 3. Find **Vaeltrio** in `/Applications`.
 

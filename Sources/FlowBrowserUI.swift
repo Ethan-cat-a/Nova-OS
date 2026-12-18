@@ -528,6 +528,7 @@ final class FlowCompareController: NSObject, WKNavigationDelegate {
         for _ in pages.prefix(2) {
             let configuration = WKWebViewConfiguration()
             configuration.websiteDataStore = .default()
+            ContentBlocker.shared.install(in: configuration)
             let webView = WKWebView(frame: .zero, configuration: configuration)
             webView.navigationDelegate = self
             webViews.append(webView)

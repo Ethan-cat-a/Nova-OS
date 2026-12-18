@@ -198,6 +198,7 @@ final class Intelligence: NSObject, ObservableObject, WKNavigationDelegate {
         config.websiteDataStore = .nonPersistent()
         config.defaultWebpagePreferences.allowsContentJavaScript = false
         config.mediaTypesRequiringUserActionForPlayback = .all
+        ContentBlocker.shared.install(in: config)
         let web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1100, height: 800), configuration: config)
         browser = web
         web.navigationDelegate = self
@@ -240,11 +241,29 @@ final class Intelligence: NSObject, ObservableObject, WKNavigationDelegate {
         if web === browser { finish(nil) }
     }
 
-    private func finish(_ text: String?) {
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if webView === browser { finish(nil) }
+    }
+
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+        queue.removeAll()
+        checking = nil
+        pending = nil
+        releaseBrowser()
+    }
+
+    private func releaseBrowser() {
         deadline?.cancel()
+        deadline = nil
         browser?.navigationDelegate = nil
         browser?.stopLoading()
         browser = nil
+    }
+
+    private func finish(_ text: String?) {
+        releaseBrowser()
         if var draft = pending {
             pending = nil
             if text == draft.baseline {

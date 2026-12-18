@@ -125,9 +125,10 @@ if [[ "$SIGN_SPARKLE" == true ]]; then
   cat > "$UPDATES/Vaeltrio $VERSION.html" <<HTML
 <h2>Vaeltrio $VERSION</h2>
 <ul>
-  <li>With compatible Caelvyr Desktop installed, press Command-K and type Caelvyr to explain text, draft a study guide or review a project patch.</li>
-  <li>Press Shift-Command-Space with Caelvyr running to review the active tab and selection before sharing.</li>
-  <li>Command-J still opens the built-in assistant without a separate desktop app.</li>
+  <li>Press ⌘\ to put two live tabs side by side. Drag the divider to resize them and press the shortcut again to return to one pane.</li>
+  <li>Release temporary views when Ghost Tabs and Watchlist checks finish or are interrupted.</li>
+  <li>Block common third-party ad and tracking requests in WebKit.</li>
+  <li>Use the shield in the address bar to adjust filters or allow a site, then reload the page.</li>
 </ul>
 HTML
 

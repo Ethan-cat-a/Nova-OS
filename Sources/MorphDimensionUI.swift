@@ -361,6 +361,7 @@ final class DimensionController: NSObject, NSWindowDelegate, WKNavigationDelegat
             guard live.count < 4 else { warn("Pause a live card before loading another. Up to four may run at once."); return }
             let config = WKWebViewConfiguration()
             config.websiteDataStore = .nonPersistent()
+            ContentBlocker.shared.install(in: config)
             let web = WKWebView(frame: .zero, configuration: config)
             web.navigationDelegate = self
             live[id] = web

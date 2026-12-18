@@ -431,6 +431,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var sleepTimer: Timer?
     private var layoutMode = UserDefaults.standard.integer(forKey: Velocity.layoutKey)
     private var lastPreload = Date.distantPast
+    private let split = LiveSplit()
     private var contentHost: NSView!
     private var addressField: NSSearchField!
     private var progressIndicator: NSProgressIndicator!
@@ -483,7 +484,14 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var flowCompareController = FlowCompareController()
     private var flowReader = FlowReaderController()
     private let dimension = DimensionController()
+    private var protectionButton: NSButton!
+    private let blocker = ContentBlocker.shared
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        blocker.start { [weak self] in self?.finishLaunch() }
+    }
+
+    private func finishLaunch() {
         updaterController = SPUStandardUpdaterController(
             startingUpdater: true,
             updaterDelegate: nil,
@@ -494,6 +502,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         savedTrails = FlowTrailStore.load(fileURL: FlowTrailStore.applicationSupportURL)
         configureMenu()
         createWindow()
+        blocker.changed = { [weak self] in self?.refreshProtection() }
+        refreshProtection()
         restoreSession()
         desktopBridge.page = { [weak self] in self?.selectedTab?.loadedView }
         desktopBridge.start()
@@ -517,6 +527,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        split.close()
+        ghost.dismiss()
+        intelligence.stop()
         desktopBridge.stop()
         dimension.close()
         saveSession()
@@ -688,11 +701,15 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         addressContainer.layer?.cornerRadius = 10
         addressContainer.layer?.masksToBounds = true
         addressContainer.addSubview(addressField)
+        protectionButton = makeSymbolButton("shield", tooltip: "Ad and tracker blocking", action: #selector(showProtection))
+        addressContainer.addSubview(protectionButton)
         addressContainer.addSubview(bookmarkButton)
         NSLayoutConstraint.activate([
             addressContainer.heightAnchor.constraint(equalToConstant: 34),
             addressField.leadingAnchor.constraint(equalTo: addressContainer.leadingAnchor, constant: 8),
-            addressField.trailingAnchor.constraint(equalTo: bookmarkButton.leadingAnchor, constant: -4),
+            addressField.trailingAnchor.constraint(equalTo: protectionButton.leadingAnchor, constant: -4),
+            protectionButton.trailingAnchor.constraint(equalTo: bookmarkButton.leadingAnchor),
+            protectionButton.centerYAnchor.constraint(equalTo: addressContainer.centerYAnchor),
             addressField.centerYAnchor.constraint(equalTo: addressContainer.centerYAnchor),
             addressField.heightAnchor.constraint(equalToConstant: 23),
             bookmarkButton.trailingAnchor.constraint(equalTo: addressContainer.trailingAnchor, constant: -4),
@@ -932,6 +949,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private func switchToSpace(_ spaceID: UUID, saveCurrent: Bool = true) {
         guard flowState.spaces.contains(where: { $0.id == spaceID }),
               flowState.activeSpaceID != spaceID else { return }
+        split.close()
         dimension.close()
         if saveCurrent { snapshotCurrentSpace() }
         // Preserve closed-tab recovery within the owning Space, never leak it to another.
@@ -1163,6 +1181,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         let menu = NSMenu(title: "Tab")
         for (title, action) in [
             ("Pin Tab", #selector(togglePinFromMenu(_:))),
+            ("Open in Split View", #selector(splitWithTab(_:))),
             ("Move Left", #selector(moveTabLeft(_:))),
             ("Move Right", #selector(moveTabRight(_:))),
             ("Close Tab", #selector(closeFromMenu(_:)))
@@ -1313,6 +1332,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                 }
             }
         }
+        offer("Ad and tracker blocking", "Privacy · Block ads and trackers or allow this site", "shield") { [weak self] in self?.showProtection() }
+        offer(split.isOpen ? "Exit Split View" : "Split View", "Live tabs side by side", "rectangle.split.2x1", bonus: 40) { [weak self] in self?.toggleLiveSplit() }
         offer("Performance", "Browser memory, sleeping tabs, preloading and adaptive themes", "speedometer", bonus: 40) { [weak self] in self?.showPerformance() }
         offer("Cycle tab layout", "Vertical tabs, compact sidebar or horizontal tabs", "sidebar.left", bonus: 40) { [weak self] in self?.cycleLayout() }
         offer("Sleep background tabs", "Release eligible inactive pages", "moon.zzz") { [weak self] in self?.sleepBackground() }
@@ -1524,6 +1545,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         configuration.userContentController.addUserScript(Velocity.editTracker)
         configuration.userContentController.add(self, name: "novaNavigate")
         configuration.userContentController.add(self, name: "novaCache")
+        ContentBlocker.shared.install(in: configuration)
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self
         webView.uiDelegate = self
@@ -1611,6 +1633,38 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         return tab
     }
 
+    @objc private func toggleLiveSplit() {
+        guard let current = selectedTab else { return }
+        if split.isOpen {
+            split.close()
+            selectTab(current)
+            return
+        }
+        guard let index = tabs.firstIndex(where: { $0 === current }) else { return }
+        let other = tabs.count == 1 ? createTab(select: false, loadImmediately: false) :
+            tabs[index + 1 < tabs.count ? index + 1 : index - 1]
+        beginSplit(current, other)
+    }
+
+    @objc private func splitWithTab(_ sender: NSMenuItem) {
+        guard let current = selectedTab, let other = tab(id: sender.representedObject as? String) else { return }
+        if other === current { toggleLiveSplit() }
+        else { beginSplit(current, other) }
+    }
+
+    private func beginSplit(_ current: BrowserTab, _ other: BrowserTab) {
+        ghost.dismiss()
+        loadTabIfNeeded(other)
+        split.show(in: contentHost, left: (current.id, current.webView), right: (other.id, other.webView)) { [weak self] id in
+            guard let self, let tab = self.tabs.first(where: { $0.id == id }) else { return }
+            self.selectTab(tab)
+        }
+        if other.sessionEntry.kind == .home {
+            selectTab(other)
+            window.makeFirstResponder(addressField)
+        }
+    }
+
     private func selectTab(_ tab: BrowserTab) {
         if addressPopover?.isShown == true { addressPopover.performClose(nil) }
         ghost.dismiss()
@@ -1618,15 +1672,20 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         selectedTabID = tab.id
         reveal(tab)
         loadTabIfNeeded(tab)
-        contentHost.subviews.forEach { $0.removeFromSuperview() }
-        tab.webView.translatesAutoresizingMaskIntoConstraints = false
-        contentHost.addSubview(tab.webView)
-        NSLayoutConstraint.activate([
-            tab.webView.leadingAnchor.constraint(equalTo: contentHost.leadingAnchor),
-            tab.webView.trailingAnchor.constraint(equalTo: contentHost.trailingAnchor),
-            tab.webView.topAnchor.constraint(equalTo: contentHost.topAnchor),
-            tab.webView.bottomAnchor.constraint(equalTo: contentHost.bottomAnchor)
-        ])
+        if split.contains(tab.id) {
+            split.highlight(tab.id)
+        } else {
+            split.close()
+            contentHost.subviews.forEach { $0.removeFromSuperview() }
+            tab.webView.translatesAutoresizingMaskIntoConstraints = false
+            contentHost.addSubview(tab.webView)
+            NSLayoutConstraint.activate([
+                tab.webView.leadingAnchor.constraint(equalTo: contentHost.leadingAnchor),
+                tab.webView.trailingAnchor.constraint(equalTo: contentHost.trailingAnchor),
+                tab.webView.topAnchor.constraint(equalTo: contentHost.topAnchor),
+                tab.webView.bottomAnchor.constraint(equalTo: contentHost.bottomAnchor)
+            ])
+        }
         addressField.stringValue = displayAddress(for: tab.webView)
         progressIndicator.doubleValue = tab.webView.estimatedProgress
         progressIndicator.isHidden = !tab.webView.isLoading
@@ -1702,6 +1761,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     private func updateNavigationButtons() {
+        refreshProtection()
         backButton?.isEnabled = selectedTab?.webView.canGoBack ?? false
         forwardButton?.isEnabled = selectedTab?.webView.canGoForward ?? false
         reloadButton?.image = NSImage(systemSymbolName: selectedTab?.webView.isLoading == true ? "xmark" : "arrow.clockwise", accessibilityDescription: "Reload")
@@ -1933,6 +1993,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         )
         updateItem.target = updaterController
         appMenu.addItem(updateItem)
+        appMenu.addItem(withTitle: "Ad and Tracker Blocking…", action: #selector(showProtection), keyEquivalent: "").target = self
         let appNewTabItem = NSMenuItem(title: "New Tab", action: #selector(newTab), keyEquivalent: "t")
         appNewTabItem.target = self
         appMenu.addItem(appNewTabItem)
@@ -1974,6 +2035,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         let trailsItem = NSMenuItem(title: "Open Vaeltrio Trails…", action: #selector(showSavedTrails), keyEquivalent: "")
         trailsItem.target = self
         fileMenu.addItem(trailsItem)
+        fileMenu.addItem(withTitle: "Toggle Split View", action: #selector(toggleLiveSplit), keyEquivalent: "\\").target = self
         let compareItem = NSMenuItem(title: "Compare Open Pages…", action: #selector(showComparePages), keyEquivalent: "c")
         compareItem.keyEquivalentModifierMask = [.command, .shift]
         compareItem.target = self
@@ -2394,6 +2456,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     @objc private func selectTabFromButton(_ sender: NSButton) {
         guard let tab = tab(id: sender.identifier?.rawValue) else { return }
         selectTab(tab)
+        if split.contains(tab.id) { window.makeFirstResponder(tab.webView) }
     }
 
     @objc private func closeTabFromButton(_ sender: NSButton) {
@@ -2407,6 +2470,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private func closeTab(id: String?) {
         guard let tab = tab(id: id), let index = tabs.firstIndex(where: { $0.id == tab.id }) else { return }
         let wasSelected = tab.id == selectedTabID
+        let survivor = split.other(tab.id)
+        if survivor != nil { split.close() }
         if tab.sessionEntry.kind != .home {
             let state = tab.sleepState ?? (tab.sessionEntry.kind == .website && tab.loadedView?.isLoading == false
                 && tab.loadedView?.url?.absoluteString == tab.sessionEntry.value ? tab.loadedView?.interactionState : nil)
@@ -2420,6 +2485,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         tab.loadedView?.stopLoading()
         tabs.remove(at: index)
         if tabs.isEmpty { _ = createTab() }
+        else if let survivor, let other = tabs.first(where: { $0.id == survivor }) { selectTab(other) }
         else if wasSelected { selectTab(tabs[min(index, tabs.count - 1)]) }
         scheduleSessionSave()
     }
@@ -2745,7 +2811,7 @@ extension AppDelegate {
     }
 
     private func sleepBackground(automatic: Bool = false) {
-        for tab in tabs where tab.id != selectedTabID && !tab.isPinned {
+        for tab in tabs where tab.id != selectedTabID && !split.contains(tab.id) && !tab.isPinned {
             guard let view = tab.loadedView, !view.isLoading, !tab.isInternalPage,
                   let url = view.url, url.absoluteString == tab.sessionEntry.value,
                   !automatic || Date().timeIntervalSince(tab.idleSince) >= Velocity.idleTime else { continue }
@@ -2754,7 +2820,7 @@ extension AppDelegate {
                 guard let self, let tab, let view, state == .none, tab.loadedView === view else { return }
                 view.evaluateJavaScript(Velocity.safeToSleep, in: nil, in: .defaultClient) { [weak self, weak tab, weak view] result in
                     guard let self, let tab, let view, case .success(let value) = result, value as? Bool == true,
-                          self.tabs.contains(where: { $0 === tab }), self.selectedTab !== tab,
+                          self.tabs.contains(where: { $0 === tab }), self.selectedTab !== tab, !self.split.contains(tab.id),
                           !tab.isPinned, tab.idleSince == since, tab.loadedView === view,
                           !view.isLoading, view.url == url, view.cameraCaptureState == .none,
                           view.microphoneCaptureState == .none, let snapshot = view.interactionState,
@@ -2773,5 +2839,88 @@ extension AppDelegate {
                 }
             }
         }
+    }
+}
+
+
+extension AppDelegate {
+    private var protectionHost: String? {
+        ProtectionSettings.host(selectedTab?.loadedView?.url)
+    }
+
+    private func refreshProtection() {
+        guard let protectionButton else { return }
+        let allowed = protectionHost.map(blocker.settings.exceptions.contains) ?? false
+        let active = blocker.enabled && !allowed
+        let label = blocker.compiling ? "Updating filters…" : blocker.failure != nil ? "Filter update failed" :
+            !blocker.enabled ? "Protection off" : allowed ? "Protection paused for this site" : "Protection on"
+        let symbol = blocker.failure != nil ? "exclamationmark.shield" : active ? "checkmark.shield.fill" : "shield.slash"
+        protectionButton.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
+        protectionButton.contentTintColor = blocker.failure != nil ? .systemOrange : active ? .systemTeal : .secondaryLabelColor
+        protectionButton.toolTip = "\(label) · Ad and tracker blocking"
+        protectionButton.isEnabled = !blocker.compiling
+    }
+
+    @objc private func showProtection() {
+        guard !blocker.compiling, let protectionButton else { return }
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        func item(_ title: String, _ action: Selector? = nil, checked: Bool = false) -> NSMenuItem {
+            let row = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
+            row.target = self
+            row.isEnabled = action != nil
+            row.state = checked ? .on : .off
+            return row
+        }
+        let settings = blocker.settings
+        if blocker.failure != nil {
+            _ = item("Filters couldn’t update. Try again.", #selector(retryProtection))
+        }
+        if let host = protectionHost {
+            let allow = settings.exceptions.contains(host)
+            _ = item(host)
+            let toggle = item(allow ? "Resume protection here" : "Allow ads and trackers here", #selector(toggleSiteProtection(_:)))
+            toggle.representedObject = host
+            toggle.isEnabled = blocker.enabled || allow
+            menu.addItem(.separator())
+        }
+        _ = item("Block ads", #selector(toggleAds), checked: settings.ads)
+        _ = item("Block trackers", #selector(toggleTrackers), checked: settings.trackers)
+        if !settings.exceptions.isEmpty {
+            let submenu = NSMenu()
+            for host in settings.exceptions.sorted() {
+                let row = submenu.addItem(withTitle: "Remove " + host, action: #selector(toggleSiteProtection(_:)), keyEquivalent: "")
+                row.target = self
+                row.representedObject = host
+            }
+            let row = item("Allowed sites (\(settings.exceptions.count))")
+            row.isEnabled = true
+            row.submenu = submenu
+        }
+        menu.addItem(.separator())
+        _ = item("Changes take effect on the next page load")
+        if protectionHost != nil { _ = item("Reload this page", #selector(reloadPage)) }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: protectionButton.isFlipped ? protectionButton.bounds.maxY : 0), in: protectionButton)
+    }
+
+    @objc private func retryProtection() { blocker.retry() }
+
+    @objc private func toggleAds() {
+        var settings = blocker.settings
+        settings.ads.toggle()
+        blocker.apply(settings)
+    }
+
+    @objc private func toggleTrackers() {
+        var settings = blocker.settings
+        settings.trackers.toggle()
+        blocker.apply(settings)
+    }
+
+    @objc private func toggleSiteProtection(_ sender: NSMenuItem) {
+        guard let host = sender.representedObject as? String else { return }
+        var settings = blocker.settings
+        if settings.exceptions.remove(host) == nil { settings.exceptions.insert(host) }
+        blocker.apply(settings)
     }
 }

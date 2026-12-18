@@ -94,6 +94,7 @@ final class GhostPreview: NSObject, WKNavigationDelegate, NSPopoverDelegate {
         configuration.websiteDataStore = .nonPersistent()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
         configuration.mediaTypesRequiringUserActionForPlayback = .all
+        ContentBlocker.shared.install(in: configuration)
         let web = WKWebView(frame: NSRect(x: 0, y: 0, width: 440, height: 330), configuration: configuration)
         web.navigationDelegate = self
         preview = web
@@ -114,12 +115,17 @@ final class GhostPreview: NSObject, WKNavigationDelegate, NSPopoverDelegate {
         popover.behavior = .transient
         popover.delegate = self
         popover.show(relativeTo: NSRect(origin: point, size: NSSize(width: 1, height: 1)), of: source, preferredEdge: .maxY)
+        guard popover.isShown else { releasePreview(); return }
         web.load(URLRequest(url: url))
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         let valid = action.request.url.map(allowed) == true && action.navigationType == .other && !action.shouldPerformDownload
         decisionHandler(valid ? .allow : .cancel)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if webView === preview { dismiss() }
     }
 
     @objc private func promote() {
@@ -131,11 +137,19 @@ final class GhostPreview: NSObject, WKNavigationDelegate, NSPopoverDelegate {
     @objc func dismiss() {
         generation += 1
         pending?.cancel()
-        popover.close()
+        pending = nil
+        if popover.isShown { popover.close() } else { releasePreview() }
     }
 
     func popoverDidClose(_ notification: Notification) {
+        releasePreview()
+    }
+
+    private func releasePreview() {
+        preview?.navigationDelegate = nil
         preview?.stopLoading()
+        preview?.removeFromSuperview()
+        preview = nil
         popover.contentViewController = nil
         openLink = nil
     }
