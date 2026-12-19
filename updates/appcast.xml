@@ -6,18 +6,17 @@
     <description>Updates for Vaeltrio for Mac</description>
     <language>en</language>
     <item>
-      <title>Vaeltrio 2.2.0</title>
-      <pubDate>Sat, 19 Dec 2026 09:31:43 +0800</pubDate>
-      <sparkle:version>24</sparkle:version>
-      <sparkle:shortVersionString>2.2.0</sparkle:shortVersionString>
+      <title>Vaeltrio 2.2.1</title>
+      <pubDate>Sat, 19 Dec 2026 16:08:25 +0800</pubDate>
+      <sparkle:version>25</sparkle:version>
+      <sparkle:shortVersionString>2.2.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Vaeltrio 2.2.0</h2>
+      <description><![CDATA[<h2>Vaeltrio 2.2.1</h2>
 <ul>
-  <li>Use File or ⌘K to import bookmarks from HTML and logins from a trusted CSV export.</li>
-  <li>Save and fill logins on compatible HTTPS pages after Touch ID or Mac password authentication. Keychain may ask for access again after an upgrade.</li>
-  <li>Choose when idle tabs sleep in Performance and see enabled domain rules in the shield menu.</li>
+  <li>Caelvyr 3 can request a Vaeltrio search in a new tab or a selection from the current page.</li>
+  <li>Review and edit results before sharing. Private tabs and local pages stay excluded.</li>
 </ul>]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.2.0/Vaeltrio-2.2.0-build24.zip" length="3428050" type="application/octet-stream" sparkle:edSignature="v374pIX9MVLhWl7ztn8//ugsicbDTOFVEEno6wW5SoJirvWCJVwzxhdnymk7sEShCk224IT5B/lpl3eOtZwOBw==" />
+      <enclosure url="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.2.1/Vaeltrio-2.2.1-build25.zip" length="3463155" type="application/octet-stream" sparkle:edSignature="3XnqFkT1zKWSP/e0XEyzyNBKcsEAK85yyWg+r4qkDwnJtwT8J5pKV/Zs9Gnqjw6NHIKlMW9OrQw9g9aSeyASBw==" />
     </item>
   </channel>
 </rss>
