@@ -8,6 +8,17 @@ final class LiveSplit: NSObject, NSSplitViewDelegate {
     private var panes: [(id: UUID, container: NSView)] = []
     private var monitor: Any?
     private var selected: UUID?
+    var didResize: (() -> Void)?
+    var layout: (left: UUID, right: UUID, fraction: CGFloat)? {
+        guard let split, panes.count == 2, split.bounds.width > 0 else { return nil }
+        return (panes[0].id, panes[1].id, panes[0].container.frame.width / split.bounds.width)
+    }
+
+    func splitViewDidResizeSubviews(_ notification: Notification) {
+        guard let sender = notification.object as? NSSplitView, sender === split else { return }
+        didResize?()
+    }
+
     var isOpen: Bool { split != nil }
     func contains(_ id: UUID) -> Bool { panes.contains { $0.id == id } }
     func other(_ id: UUID) -> UUID? {
@@ -15,7 +26,7 @@ final class LiveSplit: NSObject, NSSplitViewDelegate {
         return panes.first { $0.id != id }?.id
     }
 
-    func show(in host: NSView, left: (UUID, WKWebView), right: (UUID, WKWebView), focus: @escaping (UUID) -> Void) {
+    func show(in host: NSView, left: (UUID, WKWebView), right: (UUID, WKWebView), fraction: CGFloat = 0.5, focus: @escaping (UUID) -> Void) {
         guard left.0 != right.0, left.1 !== right.1 else { return }
         close()
         host.subviews.forEach { $0.removeFromSuperview() }
@@ -42,7 +53,7 @@ final class LiveSplit: NSObject, NSSplitViewDelegate {
             panes.append((id, pane))
         }
         split.adjustSubviews()
-        split.setPosition(host.bounds.width / 2, ofDividerAt: 0)
+        split.setPosition(host.bounds.width * fraction, ofDividerAt: 0)
         highlight(left.0)
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyUp]) { [weak self] event in
             guard let self, let window = self.split?.window, event.window === window else { return event }

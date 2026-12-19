@@ -496,7 +496,12 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         guard agentReady else { pendingAgentURL = url; return }
         window.makeKeyAndOrderFront(nil)
         desktopBridge.agentRequest(url) { [weak self] query in
-            self?.createTab(entry: SessionEntry(kind: .search, value: query)).webView
+            guard let self else { return nil }
+            guard self.tabs.count < 40 else {
+                self.showFlowAlert("Space tab limit", detail: "Close a tab before asking Caelvyr to search.")
+                return nil
+            }
+            return self.createTab(entry: SessionEntry(kind: .search, value: query)).webView
         }
     }
 
@@ -517,6 +522,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         createWindow()
         blocker.changed = { [weak self] in self?.refreshProtection() }
         refreshProtection()
+        split.didResize = { [weak self] in self?.scheduleSessionSave() }
         restoreSession()
         desktopBridge.page = { [weak self] in self?.selectedTab?.loadedView }
         desktopBridge.start()
@@ -545,12 +551,12 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        saveSession()
         split.close()
         ghost.dismiss()
         intelligence.stop()
         desktopBridge.stop()
         dimension.close()
-        saveSession()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -947,6 +953,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                          pinned: tab.isPinned)
         }
         flowState.spaces[index].selectedTabID = selectedTabID
+        flowState.spaces[index].split = split.layout.map {
+            FlowSplit(left: $0.left, right: $0.right, fraction: $0.fraction)
+        }
     }
 
     private func restoreFlowTabs(_ space: FlowSpaceState) {
@@ -961,15 +970,22 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         if tabs.isEmpty { _ = createTab() }
         let restored = tabs.first(where: { $0.id == space.selectedTabID }) ?? tabs[0]
         selectTab(restored)
+        if let pair = space.split, let left = tabs.first(where: { $0.id == pair.left }),
+           let right = tabs.first(where: { $0.id == pair.right }), left !== right,
+           restored === left || restored === right {
+            window.contentView?.layoutSubtreeIfNeeded()
+            beginSplit(left, right, restoring: pair)
+            selectTab(restored)
+        }
         scheduleSessionSave()
     }
 
     private func switchToSpace(_ spaceID: UUID, saveCurrent: Bool = true) {
         guard flowState.spaces.contains(where: { $0.id == spaceID }),
               flowState.activeSpaceID != spaceID else { return }
+        if saveCurrent { snapshotCurrentSpace() }
         split.close()
         dimension.close()
-        if saveCurrent { snapshotCurrentSpace() }
         // Preserve closed-tab recovery within the owning Space, never leak it to another.
         if saveCurrent { recentlyClosedBySpace[flowState.activeSpaceID] = recentlyClosedTabs }
         pendingSessionSave?.cancel()
@@ -1309,7 +1325,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     // MARK: - Orbit: keyboard-first commands, tab recovery, and page search
 
-    @objc private func showOrbitPalette() {
+    @objc private func showOrbitPalette() { presentPalette(recall: false) }
+    @objc private func showRecall() { presentPalette(recall: true) }
+
+    private func presentPalette(recall: Bool) {
         if addressPopover?.isShown == true { addressPopover.performClose(nil) }
         if orbitPalette == nil {
             orbitPalette = OrbitCommandPaletteController(
@@ -1317,11 +1336,37 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                 items: { [weak self] input in self?.orbitItems(matching: input) ?? [] }
             )
         }
-        orbitPalette?.show()
+        orbitPalette?.show(recall: recall)
     }
 
     private func orbitItems(matching input: String) -> [OrbitCommandPaletteController.Item] {
         let query = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        if Recall.recognizes(query) {
+            let filter = Recall(query)
+            let matches: [(HistoryEntry, Int)] = history.compactMap { entry in
+                guard let value = entry.sessionEntry.value,
+                      let score = filter.score(title: entry.title, value: value,
+                                               search: entry.sessionEntry.kind == .search, date: entry.visitedAt)
+                else { return nil }
+                return (entry, score)
+            }
+            return matches.sorted { $0.1 == $1.1 ? $0.0.visitedAt > $1.0.visitedAt : $0.1 > $1.1 }
+                .prefix(7).map { entry, _ in
+                    let snapshot = entry.sessionEntry
+                    let when = entry.visitedAt.formatted(date: .abbreviated, time: .shortened)
+                    let site = snapshot.kind == .search ? "Search" : URL(string: snapshot.value ?? "")?.host ?? "Page"
+                    let id = entry.id
+                    return .init(title: String(entry.title.prefix(45)), detail: when + " · " + site,
+                                 symbol: "clock.arrow.circlepath") { [weak self] in
+                        guard let self, self.history.contains(where: { $0.id == id }) else { return }
+                        if let tab = self.tabs.first(where: {
+                            $0.sessionEntry.kind == snapshot.kind && $0.sessionEntry.value == snapshot.value
+                        }) { self.selectTab(tab) }
+                        else if self.tabs.count < 40 { _ = self.createTab(entry: snapshot) }
+                        else { self.showFlowAlert("Space tab limit", detail: "Close a tab to open another page.") }
+                    }
+                }
+        }
         var scored: [(score: Int, item: OrbitCommandPaletteController.Item)] = []
         func offer(_ title: String, _ detail: String, _ symbol: String,
                    bonus: Int = 0, _ perform: @escaping () -> Void) {
@@ -1344,6 +1389,14 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             }
         }
         if desktopBridge.companion != nil {
+            if split.isOpen {
+                offer("Compare both tabs in Caelvyr", "Review excerpts from both panes", "rectangle.split.2x1", bonus: 40) { [weak self] in
+                    self?.desktopBridge.compare { [weak self] in
+                        guard let self, let active = self.selectedTabID, let other = self.split.other(active) else { return nil }
+                        return self.tabs.first { $0.id == other }?.loadedView
+                    }
+                }
+            }
             for action in [DesktopAction.ask, .study, .patch] {
                 offer(action.label, action.detail.0, action.detail.1, bonus: 36) { [weak self] in
                     self?.desktopBridge.capture(action)
@@ -1676,14 +1729,16 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         else { beginSplit(current, other) }
     }
 
-    private func beginSplit(_ current: BrowserTab, _ other: BrowserTab) {
+    private func beginSplit(_ current: BrowserTab, _ other: BrowserTab, restoring: FlowSplit? = nil) {
         ghost.dismiss()
+        loadTabIfNeeded(current)
         loadTabIfNeeded(other)
-        split.show(in: contentHost, left: (current.id, current.webView), right: (other.id, other.webView)) { [weak self] id in
+        split.show(in: contentHost, left: (current.id, current.webView), right: (other.id, other.webView), fraction: restoring?.fraction ?? 0.5) { [weak self] id in
             guard let self, let tab = self.tabs.first(where: { $0.id == id }) else { return }
             self.selectTab(tab)
         }
-        if other.sessionEntry.kind == .home {
+        scheduleSessionSave()
+        if restoring == nil && other.sessionEntry.kind == .home {
             selectTab(other)
             window.makeFirstResponder(addressField)
         }
@@ -2217,6 +2272,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             }
         } else if menu === historyMenu {
             menu.removeAllItems()
+            menu.addItem(withTitle: "Recall…", action: #selector(showRecall), keyEquivalent: "").target = self
             let clearItem = NSMenuItem(title: "Clear History", action: #selector(clearHistory), keyEquivalent: "")
             clearItem.target = self
             clearItem.isEnabled = !history.isEmpty
@@ -2565,6 +2621,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         if selectedTab?.loadedView === webView { assistant.reset(); desktopBridge.invalidate(); essentials.invalidatePage() }
+        else if let tab = tab(for: webView), split.contains(tab.id) { desktopBridge.invalidate() }
         updateNavigationButtons()
         if let tab = tab(for: webView) {
             tab.descriptionPreview = nil

@@ -32,6 +32,13 @@ struct SplitProbe {
             host.layoutSubtreeIfNeeded()
             precondition(left.1.bounds.width < 330 && right.1.bounds.width > 600)
             split.highlight(right.0)
+            let layout = split.layout!
+            precondition(layout.left == left.0 && layout.right == right.0 && abs(layout.fraction - 0.32) < 0.01)
+            split.close()
+            split.show(in: host, left: left, right: right, fraction: layout.fraction) { _ in }
+            try await Task.sleep(nanoseconds: 50_000_000)
+            host.layoutSubtreeIfNeeded()
+            precondition(abs(split.layout!.fraction - layout.fraction) < 0.01)
             split.close()
             precondition(!split.isOpen && host.subviews.isEmpty)
             for (id, page) in [left, right] {

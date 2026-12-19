@@ -28,13 +28,16 @@ final class OrbitCommandPaletteController: NSObject, NSSearchFieldDelegate {
         super.init()
     }
 
-    func show() {
+    private var recallOnly = false
+
+    func show(recall: Bool = false) {
         guard window != nil, let anchor else { return }
         if popover?.isShown == true {
             popover?.performClose(nil)
             return
         }
 
+        recallOnly = recall
         let container = NSView()
         let content = NSStackView()
         content.orientation = .vertical
@@ -50,13 +53,13 @@ final class OrbitCommandPaletteController: NSObject, NSSearchFieldDelegate {
             content.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -14)
         ])
 
-        let heading = NSTextField(labelWithString: "COMMAND CENTER")
+        let heading = NSTextField(labelWithString: recall ? "RECALL   ·   LOCAL HISTORY" : "COMMAND CENTER")
         heading.font = .systemFont(ofSize: 10, weight: .semibold)
         heading.textColor = .secondaryLabelColor
         content.addArrangedSubview(heading)
 
         let search = NSSearchField()
-        search.placeholderString = "Search tabs, notes, trails, history and commands"
+        search.placeholderString = recall ? "Try black holes last Tuesday or searches yesterday" : "Commands, tabs, or try “recall pages yesterday”"
         search.font = .systemFont(ofSize: 14)
         search.delegate = self
         search.sendsWholeSearchString = true
@@ -100,14 +103,14 @@ final class OrbitCommandPaletteController: NSObject, NSSearchFieldDelegate {
         guard let stack = resultStack else { return }
         let query = searchField?.stringValue.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         highlighted = 0
-        visibleItems = Array(itemsProvider(query).prefix(7))
+        visibleItems = Array(itemsProvider(recallOnly ? "recall " + query : query).prefix(7))
         itemIndices.removeAll()
         stack.arrangedSubviews.forEach {
             stack.removeArrangedSubview($0)
             $0.removeFromSuperview()
         }
         if visibleItems.isEmpty {
-            let label = NSTextField(labelWithString: "Nothing matches. Try a different search.")
+            let label = NSTextField(labelWithString: recallOnly || Recall.recognizes(query) ? "No local matches. Try fewer words or a different day." : "Nothing matches. Try a different search.")
             label.textColor = .secondaryLabelColor
             label.font = .systemFont(ofSize: 12)
             stack.addArrangedSubview(label)

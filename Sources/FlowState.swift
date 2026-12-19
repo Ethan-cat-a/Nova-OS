@@ -17,11 +17,18 @@ struct FlowTabState: Codable, Equatable {
     }
 }
 
+struct FlowSplit: Codable, Equatable {
+    let left: UUID
+    let right: UUID
+    let fraction: Double
+}
+
 struct FlowSpaceState: Codable, Equatable {
     var id: UUID
     var name: String
     var tabs: [FlowTabState]
     var selectedTabID: UUID?
+    var split: FlowSplit?
 
     init(id: UUID = UUID(), name: String, tabs: [FlowTabState] = [FlowTabState()], selectedTabID: UUID? = nil) {
         self.id = id
@@ -79,6 +86,14 @@ struct FlowState: Codable, Equatable {
             space.tabs = FlowOrder.pinnedFirst(validated)
             if !space.tabs.contains(where: { $0.id == space.selectedTabID }) {
                 space.selectedTabID = space.tabs.first?.id
+            }
+            if let pair = space.split {
+                let ids = Set(validated.map(\.id))
+                if pair.left == pair.right || !ids.contains(pair.left) || !ids.contains(pair.right)
+                    || (space.selectedTabID != pair.left && space.selectedTabID != pair.right)
+                    || !(0.05...0.95).contains(pair.fraction) {
+                    space.split = nil
+                }
             }
             result.append(space)
         }
