@@ -125,9 +125,8 @@ if [[ "$SIGN_SPARKLE" == true ]]; then
   cat > "$UPDATES/Vaeltrio $VERSION.html" <<HTML
 <h2>Vaeltrio $VERSION</h2>
 <ul>
-  <li>Use File or ⌘K to import bookmarks from HTML and logins from a trusted CSV export.</li>
-  <li>Save and fill logins on compatible HTTPS pages after Touch ID or Mac password authentication. Keychain may ask for access again after an upgrade.</li>
-  <li>Choose when idle tabs sleep in Performance and see enabled domain rules in the shield menu.</li>
+  <li>Caelvyr 3 can request a Vaeltrio search in a new tab or a selection from the current page.</li>
+  <li>Review and edit results before sharing. Private tabs and local pages stay excluded.</li>
 </ul>
 HTML
 

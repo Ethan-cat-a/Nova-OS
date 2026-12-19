@@ -182,3 +182,126 @@ final class DesktopBridge: NSObject {
         alert.runModal()
     }
 }
+
+extension DesktopBridge {
+    // The URL only identifies a short-lived, single-use pasteboard. Never act
+    // on a URL alone. Confirm both navigation and data disclosure locally.
+    func agentRequest(_ url: URL, search: @escaping (String) -> WKWebView?) {
+        guard !reviewing, NSApp.modalWindow == nil,
+              let token = UUID(uuidString: url.lastPathComponent),
+              url.absoluteString == "vaeltrio-agent://request/" + token.uuidString,
+              let app = NSRunningApplication.runningApplications(withBundleIdentifier: Self.identifier).first else { return }
+        let board = NSPasteboard(name: .init("com.novaos.agent." + token.uuidString))
+        let kind = NSPasteboard.PasteboardType("com.novaos.agent.request")
+        guard let data = board.data(forType: kind), data.count <= 4096,
+              let fields = try? JSONDecoder().decode([String:String].self, from: data),
+              let pid = fields["pid"], pid == String(app.processIdentifier),
+              let issued = fields["issued"].flatMap(Double.init),
+              (0..<30).contains(Date().timeIntervalSince1970 - issued),
+              let query = fields["query"], query.utf8.count <= 512 else { return }
+        board.clearContents()
+        let revision = board.changeCount
+        reviewing = true
+        Task { @MainActor in
+            var response = ""
+            func valid() -> Bool {
+                board.changeCount == revision && !app.isTerminated &&
+                    (0..<120).contains(Date().timeIntervalSince1970 - issued)
+            }
+            defer {
+                reviewing = false
+                if valid() {
+                    // Return through a new random reference delivered only to the running companion.
+                    if let target = app.bundleURL {
+                        let reply = UUID().uuidString
+                        let result = NSPasteboard(name: .init("com.novaos.reply." + reply))
+                        result.clearContents()
+                        let payload = ["request": token.uuidString, "text": response]
+                        if let bytes = try? JSONEncoder().encode(payload),
+                           result.setData(bytes, forType: .init("com.novaos.agent.response")),
+                           let link = URL(string: "com.novatechnologies.novacopilot://agent-reply/" + reply) {
+                            let config = NSWorkspace.OpenConfiguration()
+                            config.addsToRecentItems = false
+                            NSWorkspace.shared.open([link], withApplicationAt: target, configuration: config) { _, _ in }
+                        }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 15) { result.releaseGlobally() }
+                    }
+                }
+            }
+            let view: WKWebView
+            let source: String
+            let script: String
+            if query.isEmpty {
+                guard let current = page(), !current.isLoading, let address = current.url,
+                      current.configuration.websiteDataStore.isPersistent,
+                      let safe = DesktopAction.source(address) else {
+                    notice("Open a regular web page and wait for it to load first.")
+                    return
+                }
+                view = current
+                source = String((current.title ?? "Page").prefix(180)) + "\n" + String(safe.prefix(900))
+                script = DesktopAction.ask.script
+            } else {
+                let prompt = NSAlert()
+                prompt.messageText = "Search in a new tab?"
+                prompt.informativeText = "Caelvyr requested this Vaeltrio search. The query goes to the search service and appears in History.\n\n" + query
+                prompt.addButton(withTitle: "Search")
+                prompt.addButton(withTitle: "Cancel")
+                guard prompt.runModal() == .alertFirstButtonReturn, valid(),
+                      let target = search(query) else { return }
+                view = target
+                source = "Vaeltrio Search\n" + query
+                script = """
+                Array.from(document.querySelectorAll('#results a.result')).slice(0,8)
+                    .map(a => a.innerText + '\\n' + a.href).join('\\n\\n').slice(0,6000)
+                """
+                // Wait for the internal results page, never read a site opened from it.
+                for _ in 0..<80 {
+                    guard valid(), page() === view else { return }
+                    if !view.isLoading, view.url?.scheme == "about",
+                       (try? await view.evaluateJavaScript("!!document.querySelector('#results a.result, #provider:not(:empty)')")) as? Bool == true { break }
+                    try? await Task.sleep(nanoseconds: 200_000_000)
+                }
+                guard view.url?.scheme == "about" else { return }
+            }
+            guard valid(), page() === view, !view.isLoading,
+                  view.configuration.websiteDataStore.isPersistent else { return }
+            let stamp = generation
+            let address = view.url
+            let raw: String? = await withCheckedContinuation { continuation in
+                view.evaluateJavaScript(script, in: nil, in: .defaultClient) { result in
+                    continuation.resume(returning: (try? result.get()) as? String)
+                }
+            }
+            guard valid(), page() === view, generation == stamp, view.url == address else { return }
+            guard let content = raw, !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                notice("No readable results. Try another search or select a passage first.")
+                return
+            }
+            let alert = NSAlert()
+            alert.messageText = "Share this excerpt with Caelvyr?"
+            alert.informativeText = "Your AI provider will receive this text. Edit out anything private."
+            let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 430, height: 220))
+            scroll.hasVerticalScroller = true
+            let editor = NSTextView(frame: scroll.contentView.bounds)
+            editor.isRichText = false
+            editor.isVerticallyResizable = true
+            editor.autoresizingMask = [.width]
+            editor.textContainer?.widthTracksTextView = true
+            editor.string = String((source + "\n\n" + content).prefix(6000))
+            scroll.documentView = editor
+            alert.accessoryView = scroll
+            alert.addButton(withTitle: "Share once")
+            alert.addButton(withTitle: "Cancel")
+            while alert.runModal() == .alertFirstButtonReturn {
+                guard valid(), page() === view, generation == stamp, view.url == address, !view.isLoading else { return }
+                guard editor.string.count <= 6000 else {
+                    alert.informativeText = "Trim this excerpt to 6,000 characters before sharing."
+                    continue
+                }
+                response = editor.string
+                return
+            }
+        }
+    }
+}

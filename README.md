@@ -5,14 +5,14 @@
   <p>
     <img src="https://img.shields.io/badge/macOS-13%2B-5368E8?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 13 or later" />
     <img src="https://img.shields.io/badge/Apple_Silicon-Intel-308E9F?style=for-the-badge" alt="Apple silicon and Intel" />
-    <img src="https://img.shields.io/badge/version-2.2.0-26324B?style=for-the-badge" alt="Version 2.2.0" />
+    <img src="https://img.shields.io/badge/version-2.2.1-26324B?style=for-the-badge" alt="Version 2.2.1" />
   </p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.2.0/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 2.2.0</strong></a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.2.1/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 2.2.1</strong></a>
     &nbsp; · &nbsp;
     <a href="https://nova-os-browse.vercel.app/">Official website</a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v2.2.0">Release notes</a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v2.2.1">Release notes</a>
   </p>
 </div>
 
@@ -25,6 +25,10 @@
 The shield beside the address field controls two independent WebKit filters. Both are on by default. You can allow a specific site without disabling protection elsewhere. Reload the page after changing a setting. Remove exceptions from **Allowed sites** in the shield menu.
 
 The bundled filters block common third-party advertising and tracking requests and hide known ad slots. They work offline and do not send browsing history to a filtering service. Ads served directly within a video or by the site itself may still appear.
+
+## Vaeltrio 2.2.1 — Caelvyr Agent
+
+In Caelvyr 3.0.0 for Mac, choose Agent and request a Vaeltrio search or a summary of the current tab. Confirm a search to open it in a fresh tab. Check the editable preview before sharing with the selected AI provider. The page tool prefers your selection, then article or page text. It excludes private sessions and local files.
 
 ## Vaeltrio 2.2.0 — Everyday Essentials
 
@@ -94,7 +98,7 @@ Vaeltrio keeps the existing macOS bundle identifier, and Sparkle feed so current
 
 ## Install
 
-1. Download [Vaeltrio 2.2.0](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.2.0/Vaeltrio-Installer.pkg).
+1. Download [Vaeltrio 2.2.1](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.2.1/Vaeltrio-Installer.pkg).
 2. Open `Vaeltrio-Installer.pkg` and follow the Installer steps.
 3. Find **Vaeltrio** in `/Applications`.
 

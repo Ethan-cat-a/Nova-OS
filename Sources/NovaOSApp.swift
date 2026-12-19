@@ -488,6 +488,18 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var protectionButton: NSButton!
     private let blocker = ContentBlocker.shared
 
+    private var pendingAgentURL: URL?
+    private var agentReady = false
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let url = urls.first, url.scheme == "vaeltrio-agent" else { return }
+        guard agentReady else { pendingAgentURL = url; return }
+        window.makeKeyAndOrderFront(nil)
+        desktopBridge.agentRequest(url) { [weak self] query in
+            self?.createTab(entry: SessionEntry(kind: .search, value: query)).webView
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         blocker.start { [weak self] in self?.finishLaunch() }
     }
@@ -508,6 +520,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         restoreSession()
         desktopBridge.page = { [weak self] in self?.selectedTab?.loadedView }
         desktopBridge.start()
+        agentReady = true
+        if let url = pendingAgentURL {
+            pendingAgentURL = nil
+            DispatchQueue.main.async { self.application(NSApp, open: [url]) }
+        }
         sleepTimer = Timer.scheduledTimer(timeInterval: 60, target: self, selector: #selector(sleepIdle), userInfo: nil, repeats: true)
         intelligence.source = { [weak self] in self?.selectedTab?.loadedView }
         intelligence.open = { [weak self] url in
