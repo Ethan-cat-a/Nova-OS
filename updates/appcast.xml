@@ -6,19 +6,18 @@
     <description>Updates for Vaeltrio for Mac</description>
     <language>en</language>
     <item>
-      <title>Vaeltrio 2.1.0</title>
-      <pubDate>Fri, 18 Dec 2026 23:32:32 +0800</pubDate>
-      <sparkle:version>23</sparkle:version>
-      <sparkle:shortVersionString>2.1.0</sparkle:shortVersionString>
+      <title>Vaeltrio 2.2.0</title>
+      <pubDate>Sat, 19 Dec 2026 09:31:43 +0800</pubDate>
+      <sparkle:version>24</sparkle:version>
+      <sparkle:shortVersionString>2.2.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Vaeltrio 2.1.0</h2>
+      <description><![CDATA[<h2>Vaeltrio 2.2.0</h2>
 <ul>
-  <li>Press ⌘\ to put two live tabs side by side. Drag the divider to resize them and press the shortcut again to return to one pane.</li>
-  <li>Release temporary views when Ghost Tabs and Watchlist checks finish or are interrupted.</li>
-  <li>Block common third-party ad and tracking requests in WebKit.</li>
-  <li>Use the shield in the address bar to adjust filters or allow a site, then reload the page.</li>
+  <li>Use File or ⌘K to import bookmarks from HTML and logins from a trusted CSV export.</li>
+  <li>Save and fill logins on compatible HTTPS pages after Touch ID or Mac password authentication. Keychain may ask for access again after an upgrade.</li>
+  <li>Choose when idle tabs sleep in Performance and see enabled domain rules in the shield menu.</li>
 </ul>]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.1.0/Vaeltrio-2.1.0-build23.zip" length="3329831" type="application/octet-stream" sparkle:edSignature="oLn0vreUjdFGyl8CoXNzwJpewE3ReAXST8JC+Ic57iAvUTx4bqWD6gV2nRoH8IybahTWpSxysR51/eqXJ6TCAg==" />
+      <enclosure url="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.2.0/Vaeltrio-2.2.0-build24.zip" length="3428050" type="application/octet-stream" sparkle:edSignature="v374pIX9MVLhWl7ztn8//ugsicbDTOFVEEno6wW5SoJirvWCJVwzxhdnymk7sEShCk224IT5B/lpl3eOtZwOBw==" />
     </item>
   </channel>
 </rss>

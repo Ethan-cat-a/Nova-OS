@@ -125,10 +125,9 @@ if [[ "$SIGN_SPARKLE" == true ]]; then
   cat > "$UPDATES/Vaeltrio $VERSION.html" <<HTML
 <h2>Vaeltrio $VERSION</h2>
 <ul>
-  <li>Press ⌘\ to put two live tabs side by side. Drag the divider to resize them and press the shortcut again to return to one pane.</li>
-  <li>Release temporary views when Ghost Tabs and Watchlist checks finish or are interrupted.</li>
-  <li>Block common third-party ad and tracking requests in WebKit.</li>
-  <li>Use the shield in the address bar to adjust filters or allow a site, then reload the page.</li>
+  <li>Use File or ⌘K to import bookmarks from HTML and logins from a trusted CSV export.</li>
+  <li>Save and fill logins on compatible HTTPS pages after Touch ID or Mac password authentication. Keychain may ask for access again after an upgrade.</li>
+  <li>Choose when idle tabs sleep in Performance and see enabled domain rules in the shield menu.</li>
 </ul>
 HTML
 

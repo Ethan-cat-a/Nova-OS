@@ -449,10 +449,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var addressSuggestionEntries: [String: AddressSuggestion] = [:]
     private var tabs: [BrowserTab] = []
     private let desktopBridge = DesktopBridge()
+    private let essentials = EssentialsUI()
     private let assistant = CaelvyrSidebar()
     private var assistantWidth: NSLayoutConstraint!
     private var selectedTabID: UUID? {
-        didSet { if oldValue != selectedTabID { assistant.reset(); desktopBridge.invalidate() } }
+        didSet { if oldValue != selectedTabID { assistant.reset(); desktopBridge.invalidate(); essentials.invalidatePage() } }
     }
     private var updaterController: SPUStandardUpdaterController!
     private var recentSearches: [SearchKey: CachedSearch] = [:]
@@ -1332,6 +1333,12 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                 }
             }
         }
+        for item in essentialsCommands {
+            offer(item.title, item.detail, item.symbol) { [weak self] in
+                guard let self else { return }
+                NSApp.sendAction(item.action, to: self, from: nil)
+            }
+        }
         offer("Ad and tracker blocking", "Privacy · Block ads and trackers or allow this site", "shield") { [weak self] in self?.showProtection() }
         offer(split.isOpen ? "Exit Split View" : "Split View", "Live tabs side by side", "rectangle.split.2x1", bonus: 40) { [weak self] in self?.toggleLiveSplit() }
         offer("Performance", "Browser memory, sleeping tabs, preloading and adaptive themes", "speedometer", bonus: 40) { [weak self] in self?.showPerformance() }
@@ -2015,6 +2022,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
         let fileMenuItem = NSMenuItem(title: "File", action: nil, keyEquivalent: "")
         let fileMenu = NSMenu(title: "File")
+        for item in essentialsCommands {
+            fileMenu.addItem(withTitle: item.title + "…", action: item.action, keyEquivalent: "").target = self
+        }
+        fileMenu.addItem(.separator())
         for (title, action, key) in [("Cycle Tab Layout", #selector(cycleLayout), "b"),
                                      ("Performance", #selector(showPerformance), "p")] {
             let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
@@ -2536,7 +2547,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        if selectedTab?.loadedView === webView { assistant.reset(); desktopBridge.invalidate() }
+        if selectedTab?.loadedView === webView { assistant.reset(); desktopBridge.invalidate(); essentials.invalidatePage() }
         updateNavigationButtons()
         if let tab = tab(for: webView) {
             tab.descriptionPreview = nil
@@ -2884,6 +2895,9 @@ extension AppDelegate {
             toggle.isEnabled = blocker.enabled || allow
             menu.addItem(.separator())
         }
+        if blocker.enabled {
+            _ = item("Global filters · \(settings.enabledDomainCount) domain rules")
+        }
         _ = item("Block ads", #selector(toggleAds), checked: settings.ads)
         _ = item("Block trackers", #selector(toggleTrackers), checked: settings.trackers)
         if !settings.exceptions.isEmpty {
@@ -2922,5 +2936,43 @@ extension AppDelegate {
         var settings = blocker.settings
         if settings.exceptions.remove(host) == nil { settings.exceptions.insert(host) }
         blocker.apply(settings)
+    }
+}
+
+private extension AppDelegate {
+    var essentialsCommands: [(title: String, detail: String, symbol: String, action: Selector)] {
+        [
+            ("Fill Login", "Autofill a saved password for this site", "key", #selector(fillLogin)),
+            ("Save Login", "Add a username and password to Keychain", "key.fill", #selector(saveLogin)),
+            ("Remove Login", "Delete a saved password for this site", "trash", #selector(removeLogin)),
+            ("Import Bookmarks", "Safari or Chrome HTML export", "bookmark", #selector(importBookmarks)),
+            ("Import Passwords", "Safari, Chrome or 1Password CSV", "square.and.arrow.down", #selector(importPasswords))
+        ]
+    }
+
+    func loginAction(_ action: EssentialsUI.Action) {
+        essentials.manage(action) { [weak self] in
+            guard let tab = self?.selectedTab, !tab.isInternalPage else { return nil }
+            return tab.loadedView
+        }
+    }
+
+    @objc func fillLogin() { loginAction(.fill) }
+    @objc func saveLogin() { loginAction(.add) }
+    @objc func removeLogin() { loginAction(.remove) }
+    @objc func importPasswords() { essentials.importPasswords() }
+
+    @objc func importBookmarks() {
+        essentials.importBookmarks(existing: Set(bookmarks.map(\.url))) { [weak self] entries in
+            guard let self else { return 0 }
+            var seen = Set(self.bookmarks.map(\.url))
+            let start = self.bookmarks.count
+            for (title, url) in entries where seen.insert(url).inserted {
+                self.bookmarks.append(Bookmark(id: UUID(), title:title, url:url))
+            }
+            self.saveBookmarks()
+            self.updateBookmarkButton()
+            return self.bookmarks.count - start
+        }
     }
 }

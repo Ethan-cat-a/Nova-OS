@@ -31,10 +31,14 @@ struct ProtectionSettings: Codable, Equatable {
     ezoic.net ezoic.com adthrive.com mediavine.com adpushup.com buysellads.com
     carbonads.net ads-twitter.com ads.linkedin.com ads.pinterest.com ads.tiktok.com
     ads.reddit.com adserver.yahoo.com ads.pubmatic.com adnxs-simple.com
+    adservice.google.co.uk adsrvr.io adcolony.com applovin.com unityads.unity3d.com
+    adzerk.com ads.youtube.com advertising.yahoo.com
     popads.net popcash.net propellerads.com exoclick.com trafficjunky.net
     """
     static let analytics = """
     google-analytics.com analytics.google.com scorecardresearch.com quantserve.com
+    bat.bing.com analytics.twitter.com static.ads-twitter.com
+    tracking.taboola.com log.pinterest.com analytics.pinterest.com
     hotjar.com hotjar.io clarity.ms fullstory.com mouseflow.com luckyorange.com
     mixpanel.com amplitude.com api.segment.io cdn.segment.com heap.io heapanalytics.com
     chartbeat.com chartbeat.net parsely.com newrelic.com nr-data.net demdex.net
@@ -48,6 +52,11 @@ struct ProtectionSettings: Codable, Equatable {
     .ad-banner, .advertisement, .ad-container, .ad-wrapper, .ad-slot,
     .ad-unit, .sponsored-ad, .taboola-widget, .OUTBRAIN, #ad-banner, #ad_container
     """
+
+    var enabledDomainCount: Int {
+        let lists = [ads ? Self.advertisers : "", trackers ? Self.analytics : ""]
+        return Set(lists.flatMap { $0.split(whereSeparator: \.isWhitespace) }).count
+    }
 
     func json() throws -> String {
         var rules = [[String: Any]]()

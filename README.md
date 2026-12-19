@@ -5,14 +5,14 @@
   <p>
     <img src="https://img.shields.io/badge/macOS-13%2B-5368E8?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 13 or later" />
     <img src="https://img.shields.io/badge/Apple_Silicon-Intel-308E9F?style=for-the-badge" alt="Apple silicon and Intel" />
-    <img src="https://img.shields.io/badge/version-2.1.0-26324B?style=for-the-badge" alt="Version 2.1.0" />
+    <img src="https://img.shields.io/badge/version-2.2.0-26324B?style=for-the-badge" alt="Version 2.2.0" />
   </p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.1.0/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 2.1.0</strong></a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.2.0/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 2.2.0</strong></a>
     &nbsp; · &nbsp;
     <a href="https://nova-os-browse.vercel.app/">Official website</a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v2.1.0">Release notes</a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v2.2.0">Release notes</a>
   </p>
 </div>
 
@@ -26,7 +26,15 @@ The shield beside the address field controls two independent WebKit filters. Bot
 
 The bundled filters block common third-party advertising and tracking requests and hide known ad slots. They work offline and do not send browsing history to a filtering service. Ads served directly within a video or by the site itself may still appear.
 
-## Vaeltrio 2.1.0 — Split View and ad blocking
+## Vaeltrio 2.2.0 — Everyday Essentials
+
+- Open **File** or **⌘K** to import Safari or Chrome bookmarks from HTML and compatible Safari, Chrome or 1Password logins from CSV.
+- **Save Login** stores an account in the local login Keychain. Choose **Fill Login** on a supported HTTPS form and authenticate with Touch ID or your Mac password. Review the site before filling. macOS may request Keychain access again after upgrades.
+- Choose a sleep delay from 5 to 60 minutes under **Performance**. The shield menu shows how many domain rules are enabled.
+
+[Read the import and autofill guide](docs/Essentials-2.2.md)
+
+## Split View and ad blocking
 
 - Press **⌘\\** to view two live tabs side by side, or right-click a tab and choose **Open in Split View**. Drag the divider to resize the panes. Repeat the shortcut to return to one tab.
 - Common third-party ads and trackers are blocked by default. Use the address bar shield to change filters or allow a site, then reload. Some ads served directly by a site may still appear.
@@ -86,7 +94,7 @@ Vaeltrio keeps the existing macOS bundle identifier, and Sparkle feed so current
 
 ## Install
 
-1. Download [Vaeltrio 2.1.0](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.1.0/Vaeltrio-Installer.pkg).
+1. Download [Vaeltrio 2.2.0](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.2.0/Vaeltrio-Installer.pkg).
 2. Open `Vaeltrio-Installer.pkg` and follow the Installer steps.
 3. Find **Vaeltrio** in `/Applications`.
 

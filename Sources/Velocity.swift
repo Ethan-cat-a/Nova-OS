@@ -11,7 +11,13 @@ enum Velocity {
     static let preloadKey = "Vaeltrio.preloadOnHover"
     static let themeKey = "Vaeltrio.adaptiveAccent"
     static let layoutKey = "Vaeltrio.tabLayout"
-    static let idleTime: TimeInterval = 20 * 60
+    static let minutesKey = "Vaeltrio.idleMinutes"
+    static let durations = [5, 10, 20, 30, 60]
+    static var idleMinutes: Int {
+        let value = UserDefaults.standard.integer(forKey: minutesKey)
+        return durations.contains(value) ? value : 20
+    }
+    static var idleTime: TimeInterval { TimeInterval(idleMinutes * 60) }
 
     // Use an isolated world so a site cannot accidentally overwrite the flag.
     static let editTracker = WKUserScript(source: """
@@ -69,7 +75,7 @@ final class VelocityPanel: NSObject, NSPopoverDelegate {
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
         stack.addArrangedSubview(hint)
-        for (name, key) in [("Sleep idle tabs after 20 minutes", Velocity.sleepKey),
+        for (name, key) in [("Automatically sleep idle tabs", Velocity.sleepKey),
                             ("Load restored sites on hover", Velocity.preloadKey),
                             ("Use the current website’s accent", Velocity.themeKey)] {
             let button = NSButton(checkboxWithTitle: name, target: self, action: #selector(toggle(_:)))
@@ -77,6 +83,16 @@ final class VelocityPanel: NSObject, NSPopoverDelegate {
             button.state = UserDefaults.standard.bool(forKey: key) ? .on : .off
             stack.addArrangedSubview(button)
         }
+        let duration = NSPopUpButton(frame: .zero, pullsDown: false)
+        for minutes in Velocity.durations {
+            duration.addItem(withTitle: "After \(minutes) minutes")
+            duration.lastItem?.tag = minutes
+        }
+        duration.selectItem(withTag: Velocity.idleMinutes)
+        duration.target = self
+        duration.action = #selector(changeDuration(_:))
+        duration.setAccessibilityLabel("Idle time before sleeping tabs")
+        stack.insertArrangedSubview(duration, at: 5)
         let note = NSTextField(wrappingLabelWithString: "Hovering for half a second requests the saved page. Pin tabs to keep them awake. Sleeping pages may reload when reopened.")
         note.widthAnchor.constraint(equalToConstant: 310).isActive = true
         note.font = .systemFont(ofSize: 12)
@@ -99,6 +115,10 @@ final class VelocityPanel: NSObject, NSPopoverDelegate {
         guard let (awake, asleep, waiting) = metrics?() else { return }
         stats.stringValue = "\(awake) loaded   ·   \(asleep) sleeping   ·   \(waiting) waiting"
         memory.stringValue = "Browser memory    " + Velocity.memory()
+    }
+
+    @objc private func changeDuration(_ sender: NSPopUpButton) {
+        UserDefaults.standard.set(sender.selectedTag(), forKey: Velocity.minutesKey)
     }
 
     @objc private func toggle(_ sender: NSButton) {
