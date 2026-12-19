@@ -6,17 +6,19 @@
     <description>Updates for Vaeltrio for Mac</description>
     <language>en</language>
     <item>
-      <title>Vaeltrio 2.2.1</title>
-      <pubDate>Sat, 19 Dec 2026 16:08:25 +0800</pubDate>
-      <sparkle:version>25</sparkle:version>
-      <sparkle:shortVersionString>2.2.1</sparkle:shortVersionString>
+      <title>Vaeltrio 2.3.0</title>
+      <pubDate>Sat, 19 Dec 2026 21:44:04 +0800</pubDate>
+      <sparkle:version>26</sparkle:version>
+      <sparkle:shortVersionString>2.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Vaeltrio 2.2.1</h2>
+      <description><![CDATA[<h2>Vaeltrio 2.3.0</h2>
 <ul>
-  <li>Caelvyr 3 can request a Vaeltrio search in a new tab or a selection from the current page.</li>
-  <li>Review and edit results before sharing. Private tabs and local pages stay excluded.</li>
+  <li>Collect excerpts and notes in Research Canvas (⇧⌘Y). Export Markdown or review what to share with Caelvyr.</li>
+  <li>Find recent sites with History → Recall. Try “black holes last Tuesday”.</li>
+  <li>Resume Split View in each Space. Compare two sources with Caelvyr through ⌘K.</li>
+  <li>Preview Smart Tab Groups (⇧⌘U) or hide extra controls with Focus Mode (⇧⌘F).</li>
 </ul>]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.2.1/Vaeltrio-2.2.1-build25.zip" length="3463155" type="application/octet-stream" sparkle:edSignature="3XnqFkT1zKWSP/e0XEyzyNBKcsEAK85yyWg+r4qkDwnJtwT8J5pKV/Zs9Gnqjw6NHIKlMW9OrQw9g9aSeyASBw==" />
+      <enclosure url="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.3.0/Vaeltrio-2.3.0-build26.zip" length="3711618" type="application/octet-stream" sparkle:edSignature="pfEO35aQFZXryCysZKJsVubG3pqswh6kZ574xb0KnhneGrcfprFhEzZGn0LVEIHSapaM0vSfjQkAAewyqZpWBA==" />
     </item>
   </channel>
 </rss>

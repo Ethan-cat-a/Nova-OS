@@ -5,14 +5,14 @@
   <p>
     <img src="https://img.shields.io/badge/macOS-13%2B-5368E8?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 13 or later" />
     <img src="https://img.shields.io/badge/Apple_Silicon-Intel-308E9F?style=for-the-badge" alt="Apple silicon and Intel" />
-    <img src="https://img.shields.io/badge/version-2.2.1-26324B?style=for-the-badge" alt="Version 2.2.1" />
+    <img src="https://img.shields.io/badge/version-2.3.0-26324B?style=for-the-badge" alt="Version 2.3.0" />
   </p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.2.1/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 2.2.1</strong></a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.3.0/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 2.3.0</strong></a>
     &nbsp; · &nbsp;
     <a href="https://nova-os-browse.vercel.app/">Official website</a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v2.2.1">Release notes</a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v2.3.0">Release notes</a>
   </p>
 </div>
 
@@ -20,7 +20,19 @@
 
 **Vaeltrio** is a native macOS browser built with WebKit. Search the web, keep related tabs in Spaces, save a Trail to return to later, and compare two pages side by side.
 
-## Local build 2.0.1 · Ad and tracker blocking
+## Vaeltrio 2.3.0 — Research Canvas
+
+| Feature | How to use it |
+| --- | --- |
+| Research Canvas | **⇧⌘Y** collects excerpts and notes in the current Space. Export Markdown or review a draft for Caelvyr. |
+| Recall | In **⌘K**, try `recall pages yesterday` to search recent history locally. |
+| Smart Tab Groups | **⇧⌘U** previews related tabs by site or title before moving them. |
+| Focus Mode | **⇧⌘F** hides extra controls and keeps the address bar visible. |
+| Split View | Each Space remembers the pair, divider and active pane. Search for **Compare both tabs in Caelvyr** in **⌘K**. |
+
+[Read the 2.3 guide](docs/Recall-2.3.md)
+
+## Ad and tracker blocking
 
 The shield beside the address field controls two independent WebKit filters. Both are on by default. You can allow a specific site without disabling protection elsewhere. Reload the page after changing a setting. Remove exceptions from **Allowed sites** in the shield menu.
 
@@ -98,7 +110,7 @@ Vaeltrio keeps the existing macOS bundle identifier, and Sparkle feed so current
 
 ## Install
 
-1. Download [Vaeltrio 2.2.1](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.2.1/Vaeltrio-Installer.pkg).
+1. Download [Vaeltrio 2.3.0](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.3.0/Vaeltrio-Installer.pkg).
 2. Open `Vaeltrio-Installer.pkg` and follow the Installer steps.
 3. Find **Vaeltrio** in `/Applications`.
 

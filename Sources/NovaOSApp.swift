@@ -342,6 +342,7 @@ private final class BrowserTab {
     var lastAccent: NSColor?
     var isSleeping: Bool { sleepState != nil }
     var sessionEntry: SessionEntry
+    var group: String?
     var isPinned = false
     var faviconURLString: String?
     var faviconRequestID: UUID?
@@ -424,6 +425,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var horizontal: [NSLayoutConstraint] = []
     private var vertical: [NSLayoutConstraint] = []
     private var sidebarWidth: NSLayoutConstraint!
+    private var canvas: ResearchCanvas?
+    private var focusMode = false
+    private var focusHidden: [NSView] = []
+    private var focusConstraints: [NSLayoutConstraint] = []
     private var layoutButton: NSButton!
     private var performanceButton: NSButton!
     private var addressSurface: NSView!
@@ -550,7 +555,17 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         }
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard canvas?.flush() != false else {
+            canvas?.show()
+            showFlowAlert("Couldn’t save Research Canvas", detail: "Export your notes or free disk space before quitting.")
+            return .terminateCancel
+        }
+        return .terminateNow
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
+        canvas?.end()
         saveSession()
         split.close()
         ghost.dismiss()
@@ -684,6 +699,14 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             contentHost.leadingAnchor.constraint(equalTo: tabStrip.trailingAnchor),
             tabBar.widthAnchor.constraint(equalTo: tabScrollView.contentView.widthAnchor)
         ]
+        focusConstraints = [
+            chrome.topAnchor.constraint(equalTo:container.topAnchor),
+            contentHost.leadingAnchor.constraint(equalTo:container.leadingAnchor),
+            tabStrip.topAnchor.constraint(equalTo:container.topAnchor),
+            tabStrip.trailingAnchor.constraint(equalTo:container.trailingAnchor),
+            tabStrip.heightAnchor.constraint(equalToConstant:52),
+            tabBar.heightAnchor.constraint(equalTo:tabScrollView.contentView.heightAnchor)
+        ]
         applyLayout()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -752,6 +775,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         brand.textColor = .secondaryLabelColor
         brand.setContentHuggingPriority(.required, for: .horizontal)
 
+        focusHidden = [brand,homeButton,caelvyr,intelligenceButton,treeButton,performanceButton,downloadsButton]
         let bar = NSStackView(views: [layoutButton, brand, backButton, forwardButton, reloadButton, homeButton, addressContainer, caelvyr, intelligenceButton, treeButton, commandButton, performanceButton, downloadsButton])
         bar.orientation = .horizontal
         bar.alignment = .centerY
@@ -764,6 +788,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     @objc private func toggleAssistant() {
+        if focusMode { toggleFocusMode() }
         let open = assistant.isHidden
         assistantWidth.constant = open ? 318 : 0
         if open { assistant.preparePanel() }
@@ -950,7 +975,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                          kind: tab.sessionEntry.kind.rawValue,
                          value: tab.sessionEntry.value,
                          title: tab.loadedView?.title ?? tab.button.title,
-                         pinned: tab.isPinned)
+                         pinned: tab.isPinned, group: tab.group)
         }
         flowState.spaces[index].selectedTabID = selectedTabID
         flowState.spaces[index].split = split.layout.map {
@@ -965,9 +990,12 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             let entry = SessionEntry(kind: kind, value: snapshot.value)
             let tab = createTab(entry: entry, select: false, loadImmediately: false,
                                 id: snapshot.id, pinned: snapshot.pinned)
+            tab.group = snapshot.group
+            sizeTab(tab)
             if !snapshot.title.isEmpty { tab.button.title = String(snapshot.title.prefix(30)) }
         }
         if tabs.isEmpty { _ = createTab() }
+        clearSingletonGroups()
         let restored = tabs.first(where: { $0.id == space.selectedTabID }) ?? tabs[0]
         selectTab(restored)
         if let pair = space.split, let left = tabs.first(where: { $0.id == pair.left }),
@@ -983,6 +1011,12 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private func switchToSpace(_ spaceID: UUID, saveCurrent: Bool = true) {
         guard flowState.spaces.contains(where: { $0.id == spaceID }),
               flowState.activeSpaceID != spaceID else { return }
+        if saveCurrent, canvas?.flush() == false {
+            canvas?.show()
+            return
+        }
+        canvas?.end()
+        canvas = nil
         if saveCurrent { snapshotCurrentSpace() }
         split.close()
         dimension.close()
@@ -1029,6 +1063,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         guard let idx = flowState.spaces.firstIndex(where: { $0.id == flowState.activeSpaceID }),
               let name = promptFlowName(title: "Rename Space", current: flowState.spaces[idx].name) else { return }
         flowState.spaces[idx].name = name
+        canvas?.rename(name)
         persistFlowState()
     }
 
@@ -1037,13 +1072,17 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
               let index = flowState.spaces.firstIndex(where: { $0.id == flowState.activeSpaceID }) else { return }
         let alert = NSAlert()
         alert.messageText = "Delete “\(flowState.spaces[index].name)”?"
-        alert.informativeText = "The tabs in this space will be closed. This cannot be undone."
+        alert.informativeText = "The tabs will close and this Space’s research canvas and notes will be deleted. This cannot be undone."
         alert.addButton(withTitle: "Delete Space")
         alert.addButton(withTitle: "Cancel")
         alert.alertStyle = .warning
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let replacement = flowState.spaces.first { $0.id != flowState.activeSpaceID }!.id
         let removedID = flowState.activeSpaceID
+        if let url = ResearchCanvas.location(removedID), FileManager.default.fileExists(atPath:url.path) {
+            do { try FileManager.default.removeItem(at:url) }
+            catch { return showFlowAlert("Couldn’t remove this Space",detail:"Its research canvas could not be deleted.") }
+        }
         flowState.spaces.remove(at: index)
         recentlyClosedBySpace.removeValue(forKey: removedID)
         trees.removeValue(forKey: removedID)
@@ -1164,7 +1203,18 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     // MARK: - Pinned, reorderable tabs
 
+    private func clearSingletonGroups() {
+        let counts = Dictionary(grouping:tabs.compactMap(\.group), by: { $0 })
+        for tab in tabs {
+            if let group = tab.group, counts[group]?.count == 1 {
+                tab.group = nil
+                sizeTab(tab)
+            }
+        }
+    }
+
     private func refreshTabStripOrder() {
+        clearSingletonGroups()
         for tab in tabs {
             tabBar.removeArrangedSubview(tab.itemView)
             tab.itemView.removeFromSuperview()
@@ -1191,6 +1241,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         guard let raw = sender.representedObject as? String,
               let tab = tab(id: raw) else { return }
         tab.isPinned.toggle()
+        tab.group = nil
         tabs = tabs.filter(\.isPinned) + tabs.filter { !$0.isPinned }
         refreshTabStripOrder()
     }
@@ -1215,6 +1266,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         let menu = NSMenu(title: "Tab")
         for (title, action) in [
             ("Pin Tab", #selector(togglePinFromMenu(_:))),
+            ("Add to Research Canvas", #selector(addResearchTab(_:))),
             ("Open in Split View", #selector(splitWithTab(_:))),
             ("Move Left", #selector(moveTabLeft(_:))),
             ("Move Right", #selector(moveTabRight(_:))),
@@ -1231,6 +1283,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     @objc private func toggleCurrentTabPin() {
         guard let tab = selectedTab else { return }
         tab.isPinned.toggle()
+        tab.group = nil
         tabs = tabs.filter(\.isPinned) + tabs.filter { !$0.isPinned }
         refreshTabStripOrder()
     }
@@ -1388,6 +1441,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                 }
             }
         }
+        offer("Research Canvas", "Collect sources, notes and citations · ⇧⌘Y", "books.vertical", bonus: 34) { [weak self] in self?.showCanvas() }
+        offer("Smart Tab Groups", "Organize related tabs · ⇧⌘U", "rectangle.3.group") { [weak self] in self?.smartGroups() }
+        offer(focusMode ? "Exit Focus Mode" : "Focus Mode", "Toggle browser controls · ⇧⌘F", "scope") { [weak self] in self?.toggleFocusMode() }
         if desktopBridge.companion != nil {
             if split.isOpen {
                 offer("Compare both tabs in Caelvyr", "Review excerpts from both panes", "rectangle.split.2x1", bonus: 40) { [weak self] in
@@ -2098,7 +2154,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             fileMenu.addItem(withTitle: item.title + "…", action: item.action, keyEquivalent: "").target = self
         }
         fileMenu.addItem(.separator())
-        for (title, action, key) in [("Cycle Tab Layout", #selector(cycleLayout), "b"),
+        for (title, action, key) in [("Research Canvas", #selector(showCanvas), "y"),
+                                     ("Smart Tab Groups…", #selector(smartGroups), "u"),
+                                     ("Toggle Focus Mode", #selector(toggleFocusMode), "f"),
+                                     ("Cycle Tab Layout", #selector(cycleLayout), "b"),
                                      ("Performance", #selector(showPerformance), "p")] {
             let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
             item.keyEquivalentModifierMask = [.command, .shift]
@@ -2548,6 +2607,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     @objc private func closeSelectedTab() {
+        if canvas?.closeIfKey() == true { return }
         closeTab(id: selectedTabID?.uuidString)
     }
 
@@ -2568,6 +2628,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         tab.loadedView?.uiDelegate = nil
         tab.loadedView?.stopLoading()
         tabs.remove(at: index)
+        clearSingletonGroups()
         if tabs.isEmpty { _ = createTab() }
         else if let survivor, let other = tabs.first(where: { $0.id == survivor }) { selectTab(other) }
         else if wasSelected { selectTab(tabs[min(index, tabs.count - 1)]) }
@@ -2826,6 +2887,7 @@ extension AppDelegate {
     }
 
     @objc private func cycleLayout() {
+        if focusMode { toggleFocusMode(); return }
         layoutMode = (layoutMode + 1) % 3
         UserDefaults.standard.set(layoutMode, forKey: Velocity.layoutKey)
         applyLayout()
@@ -2833,8 +2895,12 @@ extension AppDelegate {
     }
 
     private func applyLayout() {
-        let side = layoutMode != 0
-        NSLayoutConstraint.deactivate(horizontal + vertical)
+        let side = !focusMode && layoutMode != 0
+        NSLayoutConstraint.deactivate(horizontal + vertical + focusConstraints)
+        strip.isHidden = focusMode
+        focusHidden.forEach { $0.isHidden = focusMode }
+        layoutButton.image = NSImage(systemSymbolName: focusMode ? "arrow.down.right.and.arrow.up.left" : "sidebar.left",
+                                     accessibilityDescription: focusMode ? "Exit Focus Mode" : "Cycle tab layout")
         tabBar.orientation = side ? .vertical : .horizontal
         tabBar.alignment = side ? .centerX : .centerY
         tabBar.edgeInsets = side ? NSEdgeInsets(top: 6, left: 0, bottom: 8, right: 0) : NSEdgeInsets(top: 0, left: 6, bottom: 0, right: 6)
@@ -2844,15 +2910,17 @@ extension AppDelegate {
         strip.material = side ? .sidebar : .titlebar
         sidebarWidth.constant = layoutMode == 2 ? 68 : 240
         for tab in tabs { sizeTab(tab) }
-        NSLayoutConstraint.activate(side ? vertical : horizontal)
+        NSLayoutConstraint.activate(focusMode ? focusConstraints : (side ? vertical : horizontal))
         layoutButton.toolTip = (layoutMode == 0 ? "Show vertical tabs" : layoutMode == 1 ? "Collapse sidebar" : "Show horizontal tabs") + " · ⇧⌘B"
+        if focusMode { layoutButton.toolTip = "Exit Focus Mode · ⇧⌘F" }
         scrollTabs.contentView.scroll(to: .zero)
     }
 
     private func sizeTab(_ tab: BrowserTab) {
         let compact = layoutMode == 2
-        let context = FlowDraggableTabButton.context(url: tab.pageURL,
+        let pageContext = FlowDraggableTabButton.context(url: tab.pageURL,
             search: tab.sessionEntry.kind == .search ? tab.sessionEntry.value : nil, sleeping: tab.isSleeping)
+        let context = tab.group.map { "◆ " + $0 + " · " + pageContext } ?? pageContext
         (tab.button as? FlowDraggableTabButton)?.subtitle = compact || tab.isPinned ? "" : context
         tab.button.setAccessibilityHelp(context)
         tab.button.imagePosition = compact ? .imageOnly : .imageLeading
@@ -3048,5 +3116,105 @@ private extension AppDelegate {
             self.updateBookmarkButton()
             return self.bookmarks.count - start
         }
+    }
+}
+
+private extension AppDelegate {
+    @objc func toggleFocusMode() {
+        focusMode.toggle()
+        ghost.dismiss()
+        if !assistant.isHidden { assistantWidth.constant = focusMode ? 0 : 318 }
+        applyLayout()
+        if !focusMode, let tab = selectedTab { reveal(tab) }
+    }
+
+    func researchCandidates() -> [ResearchCanvas.Candidate] {
+        tabs.compactMap { tab in
+            guard !tab.isInternalPage, let view = tab.loadedView, !view.isLoading,
+                  view.configuration.websiteDataStore.isPersistent, let url = view.url,
+                  DesktopAction.source(url) != nil else { return nil }
+            return .init(title:view.title ?? url.host ?? "Source", url:url, view:view)
+        }
+    }
+
+    @objc func showCanvas() {
+        if canvas == nil {
+            let space = flowState.activeSpaceID
+            let board = ResearchCanvas(name:flowState.activeSpace?.name ?? "My Space", file:ResearchCanvas.location(space))
+            board.candidates = { [weak self] in self?.researchCandidates() ?? [] }
+            board.open = { [weak self] address in
+                guard let self, self.flowState.activeSpaceID == space else { return }
+                self.window.makeKeyAndOrderFront(nil)
+                if let existing = self.tabs.first(where: { $0.pageURL == address }) { self.selectTab(existing) }
+                else { self.openBranch(address,parent:nil) }
+            }
+            board.share = { [weak self] action, draft in
+                guard let self, self.flowState.activeSpaceID == space else { return }
+                self.desktopBridge.reviewCanvas(action,draft:draft)
+            }
+            canvas = board
+        }
+        canvas?.show()
+    }
+
+    @objc func addResearchTab(_ sender: NSMenuItem) {
+        guard let tab = tab(id:sender.representedObject as? String),
+              let candidate = researchCandidates().first(where: { $0.view === tab.loadedView }) else {
+            return showFlowAlert("Open this tab first",detail:"Choose a regular website and wait for it to finish loading.")
+        }
+        showCanvas()
+        canvas?.collect([candidate])
+    }
+
+    @objc func smartGroups() {
+        let rows = tabs.map { tab in
+            SmartGroups.Tab(id:tab.id,
+                            title:tab.sessionEntry.kind == .search ? tab.sessionEntry.value ?? "" :
+                                (tab.loadedView?.title ?? tab.sleepingTitle ?? tab.button.title),
+                            host:tab.pageURL?.host, pinned:tab.isPinned || tab.sessionEntry.kind == .home)
+        }
+        let groups = SmartGroups.suggest(rows)
+        let hasLabels = tabs.contains { $0.group != nil }
+        guard !groups.isEmpty || hasLabels else {
+            return showFlowAlert("No related tabs yet",detail:"Open two unpinned pages with a shared site or title keyword.")
+        }
+        let alert = NSAlert()
+        alert.messageText = "Smart Tab Groups"
+        alert.informativeText = "Group related tabs in this Space by site or shared title words. Pinned tabs stay in place. Applying replaces existing labels."
+        let scroll = NSScrollView(frame:NSRect(x:0,y:0,width:420,height:min(300,groups.count * 38)))
+        scroll.hasVerticalScroller = true
+        let list = VelocityStack(frame:NSRect(x:0,y:0,width:396,height:groups.count * 38))
+        list.orientation = .vertical
+        list.alignment = .leading
+        list.spacing = 6
+        let checks = groups.map { group in
+            let names = rows.filter { group.ids.contains($0.id) }.map(\.title)
+            let button = NSButton(checkboxWithTitle:"\(group.label)  ·  \(names.count) tabs",target:nil,action:nil)
+            button.toolTip = names.joined(separator:"\n")
+            button.state = .on
+            list.addArrangedSubview(button)
+            return button
+        }
+        if !groups.isEmpty {
+            scroll.documentView = list
+            alert.accessoryView = scroll
+            alert.addButton(withTitle:"Group Tabs")
+        }
+        alert.addButton(withTitle:"Cancel").keyEquivalent = "\u{1b}"
+        if hasLabels { alert.addButton(withTitle:"Clear Labels") }
+        let answer = alert.runModal()
+        guard rows.map(\.id) == tabs.map(\.id) else { return }
+        if answer == .alertFirstButtonReturn && !groups.isEmpty {
+            let chosen = zip(groups,checks).compactMap { $1.state == .on ? $0 : nil }
+            guard !chosen.isEmpty else { return }
+            let labels = Dictionary(uniqueKeysWithValues: chosen.flatMap { g in g.ids.map { ($0,g.label) } })
+            let lookup = Dictionary(uniqueKeysWithValues: tabs.map { ($0.id,$0) })
+            tabs = SmartGroups.ordered(rows.map(\.id), groups:chosen).compactMap { lookup[$0] }
+            tabs.forEach { $0.group = labels[$0.id] }
+        } else if hasLabels && answer == (groups.isEmpty ? .alertSecondButtonReturn : .alertThirdButtonReturn) {
+            tabs.forEach { $0.group = nil }
+        } else { return }
+        refreshTabStripOrder()
+        if let tab = selectedTab { reveal(tab) }
     }
 }

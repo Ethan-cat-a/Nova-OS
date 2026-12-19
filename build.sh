@@ -125,8 +125,10 @@ if [[ "$SIGN_SPARKLE" == true ]]; then
   cat > "$UPDATES/Vaeltrio $VERSION.html" <<HTML
 <h2>Vaeltrio $VERSION</h2>
 <ul>
-  <li>Caelvyr 3 can request a Vaeltrio search in a new tab or a selection from the current page.</li>
-  <li>Review and edit results before sharing. Private tabs and local pages stay excluded.</li>
+  <li>Collect excerpts and notes in Research Canvas (⇧⌘Y). Export Markdown or review what to share with Caelvyr.</li>
+  <li>Find recent sites with History → Recall. Try “black holes last Tuesday”.</li>
+  <li>Resume Split View in each Space. Compare two sources with Caelvyr through ⌘K.</li>
+  <li>Preview Smart Tab Groups (⇧⌘U) or hide extra controls with Focus Mode (⇧⌘F).</li>
 </ul>
 HTML
 

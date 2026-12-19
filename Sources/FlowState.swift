@@ -7,13 +7,15 @@ struct FlowTabState: Codable, Equatable {
     var value: String?
     var title: String
     var pinned: Bool
+    var group: String?
 
-    init(id: UUID = UUID(), kind: String = "home", value: String? = nil, title: String = "", pinned: Bool = false) {
+    init(id: UUID = UUID(), kind: String = "home", value: String? = nil, title: String = "", pinned: Bool = false, group: String? = nil) {
         self.id = id
         self.kind = kind
         self.value = value
         self.title = title
         self.pinned = pinned
+        self.group = group
     }
 }
 
@@ -79,6 +81,9 @@ struct FlowState: Codable, Equatable {
                     tab.value = url.absoluteString
                 default:
                     continue
+                }
+                if let group = tab.group {
+                    tab.group = tab.pinned || group.isEmpty || group.count > 80 || group.contains(where: { $0.isNewline }) ? nil : group
                 }
                 validated.append(tab)
             }

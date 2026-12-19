@@ -25,3 +25,21 @@ Caelvyr’s existing Agent page requests still target just the active pane. Shar
 ## Verification
 
 Run `Tests/Recall/run.sh` for local search, workspace migration, invalid split recovery, WebKit excerpt checks and divider restoration. Run `Tests/DesktopBridge/run.sh /path/to/caelvyr` to check the companion handoff using synthetic data.
+
+## Research Canvas · ⇧⌘Y
+
+Each Space has its own local canvas. Choose **Add Tabs** to collect from multiple loaded websites or right-click a tab and choose **Add to Research Canvas**. Select a passage on the page first to save that quote. Otherwise Vaeltrio takes the first 2,500 characters of readable page text. The canvas holds up to 12 sources. It skips identical excerpts from the same address.
+
+Add source notes or write in the notes pane. **Export Markdown** saves the notes, numbered sources and links to a file you choose. Source links omit credentials, query parameters and fragments, so some links may open a different view of a site. Canvas data is stored as local JSON under Application Support. Clearing history leaves these deliberate saves in place. Deleting the Space removes its canvas.
+
+**Compare Sources** requires at least two sources. **Create Study Guide** requires one. Both open a review window before sending anything to a compatible Caelvyr desktop app. The draft includes shortened excerpts and notes. Check the preview and remove anything sensitive before continuing. Document generation and PDF or Word export happen in Caelvyr.
+
+## Smart Tab Groups · ⇧⌘U
+
+Review local suggestions based on matching hosts and repeated title or search words. Hover over each suggestion for the tab titles. Uncheck unwanted groups and choose **Group Tabs**. Vaeltrio moves related tabs together and adds labels beneath their titles. Pinning or closing a tab removes it from the group. **Clear Labels** keeps the current order. Pinned tabs stay at the front.
+
+## Focus Mode · ⇧⌘F
+
+Hide the tab strip, secondary toolbar controls and assistant sidebar while keeping navigation, the address bar and Split View available. Use the same shortcut or the upper-left layout button to restore your previous layout. Focus Reader retains ⇧⌘R.
+
+Run `Tests/Research/run.sh` for canvas and grouping checks. Run `Tests/Research/focus.sh` for an offscreen layout test.

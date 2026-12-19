@@ -157,13 +157,26 @@ final class DesktopBridge: NSObject {
     }
 
     private func review(_ action: DesktopAction, text: String, source: String, view: WKWebView, url: URL, ticket: UUID, pairValid: (() -> Bool)? = nil) {
+        var draft = String((view.title ?? "Vaeltrio").prefix(240)) + "\n" + String(source.prefix(1024)) + "\n\n" + text
+        if action == .patch && text.isEmpty { draft = "" }
+        reviewDraft(action, title: pairValid == nil ? action.label : "Compare both tabs in Caelvyr?", draft: draft) {
+            pairValid?() != false && self.generation == ticket && self.page() === view && view.url == url && !view.isLoading
+        }
+    }
+
+    func reviewCanvas(_ action: DesktopAction, draft: String) {
+        guard companion != nil else { return notice("Install a compatible Caelvyr desktop app to continue.") }
+        guard action == .ask || action == .study else { return }
+        reviewDraft(action, title: action == .ask ? "Compare sources in Caelvyr?" : "Create a study guide in Caelvyr?", draft: draft) { true }
+    }
+
+    private func reviewDraft(_ action: DesktopAction, title: String, draft: String, valid: () -> Bool) {
+        guard !reviewing else { return }
         reviewing = true
         defer { reviewing = false }
         let alert = NSAlert()
-        alert.messageText = pairValid == nil ? action.label : "Compare both tabs in Caelvyr?"
-        alert.informativeText = text.isEmpty
-            ? "No selection found. Paste a passage, PDF text or diff below. Remove anything private before sharing."
-            : "Review the title, address and excerpt below. Only this editable text goes to Caelvyr Desktop."
+        alert.messageText = title
+        alert.informativeText = "Edit out private details. Only this text goes to Caelvyr, which may send it to your AI provider."
         let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 440, height: 216))
         scroll.hasVerticalScroller = true
         scroll.borderType = .bezelBorder
@@ -175,15 +188,14 @@ final class DesktopBridge: NSObject {
         editor.autoresizingMask = [.width]
         editor.isVerticallyResizable = true
         editor.textContainer?.widthTracksTextView = true
-        editor.string = String((view.title ?? "Vaeltrio").prefix(240)) + "\n" + String(source.prefix(1024)) + "\n\n" + text
-        if action == .patch && text.isEmpty { editor.string = "" }
+        editor.string = draft
         scroll.documentView = editor
         alert.accessoryView = scroll
         alert.addButton(withTitle: "Continue in Caelvyr")
         alert.addButton(withTitle: "Cancel")
         alert.window.initialFirstResponder = editor
         while alert.runModal() == .alertFirstButtonReturn {
-            guard pairValid?() != false, generation == ticket, page() === view, view.url == url, !view.isLoading, let app = companion else {
+            guard valid(), let app = companion else {
                 return notice("This tab or Caelvyr changed. Open the command again.")
             }
             let reviewed = editor.string.trimmingCharacters(in: .whitespacesAndNewlines)
