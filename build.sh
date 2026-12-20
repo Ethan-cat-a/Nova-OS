@@ -125,10 +125,10 @@ if [[ "$SIGN_SPARKLE" == true ]]; then
   cat > "$UPDATES/Vaeltrio $VERSION.html" <<HTML
 <h2>Vaeltrio $VERSION</h2>
 <ul>
-  <li>Give each Space its own wallpaper, accent and tab layout with Customize on a new tab.</li>
-  <li>Pin up to six shortcuts per Space from Bookmarks or ⌘K. Frequent sites from shared history are optional.</li>
-  <li>Open Research Canvas and Recall directly from the local dashboard.</li>
-  <li>Tab reordering and address suggestions do less work in large Spaces and bookmark collections.</li>
+  <li>Continue reading from a new tab, or return to your saved position when a Space reopens.</li>
+  <li>Option-click a link to preview it. Open the page in a new tab or beside the original in Split View.</li>
+  <li>Use Spaces → Space Time Machine to recover tabs, groups and layouts in a new Space.</li>
+  <li>Manage local progress and checkpoints from the History menu.</li>
 </ul>
 HTML
 

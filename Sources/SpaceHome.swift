@@ -64,7 +64,13 @@ enum SpaceHome {
         return result
     }
 
-    static func html(space: String, style: SpaceAppearance, links: [Link], ticket: UUID, photo: String?, draft: String? = nil) -> String {
+    struct Resume: Encodable {
+        let title: String
+        let detail: String
+        let fraction: Double
+    }
+
+    static func html(space: String, style: SpaceAppearance, links: [Link], ticket: UUID, photo: String?, draft: String? = nil, resume: Resume? = nil) -> String {
         struct Settings: Encodable {
             let space: String
             let style: SpaceAppearance
@@ -73,8 +79,9 @@ enum SpaceHome {
             let photo: String?
             let accents: [String]
             let draft: String?
+            let resume: Resume?
         }
-        let payload = Settings(space:space, style:style.validated, links:links,ticket:ticket.uuidString,photo:photo,accents:accents,draft:draft)
+        let payload = Settings(space:space, style:style.validated, links:links,ticket:ticket.uuidString,photo:photo,accents:accents,draft:draft,resume:resume)
         let bytes = try! JSONEncoder().encode(payload)
         let json = String(decoding:bytes,as:UTF8.self).replacingOccurrences(of:"<",with:"\\u003c")
         return page.replacingOccurrences(of:"__SPACE_DATA__",with:json)
@@ -104,6 +111,11 @@ nav small{border-radius:8px;text-shadow:0 1px 5px #000a;max-width:100%;overflow:
 footer{padding-top:14px}footer div{display:flex;gap:8px}
 @media(max-width:560px){header,footer{padding:16px}main{padding-bottom:0}nav{grid-template-columns:repeat(3,minmax(0,1fr));max-width:320px;margin-top:16px}.pill{padding:10px}footer .pill span{display:none}#date{margin-bottom:18px}}
 @media(max-height:570px){time{font-size:54px}main{padding-bottom:0}#date{margin-bottom:16px}nav{margin-top:12px}header,footer{padding-block:10px}}
+#resume{margin:18px auto 0;position:relative;display:flex;gap:12px;align-items:center;text-align:left;background:#10152d94;border:1px solid #ffffff36;border-radius:16px;padding:12px 16px 14px;width:min(100%,404px);overflow:hidden;backdrop-filter:blur(16px)}
+#resume[hidden]{display:none}#resume:hover{background:#10152dc0;transform:translateY(-2px)}
+#resume span{flex:1;min-width:0}#resume b,#resume small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#resume small{font-weight:540;color:#ebebfe;font-size:11px;margin-bottom:3px}
+#resume b{font-size:14px;font-weight:560}#resume i{position:absolute;bottom:0;left:0;height:3px;background:#dbcfff}
+@media(max-height:600px){body:has(#resume:not([hidden])) time{font-size:38px}#resume{margin-top:8px;padding-block:8px 10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;transform:none!important}}
 </style></head><body>
 <canvas id="sky" aria-hidden="true"></canvas><div id="photo"></div>
@@ -113,7 +125,9 @@ footer{padding-top:14px}footer div{display:flex;gap:8px}
 <form id="search" role="search"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg>
 <input id="query" placeholder="Search or enter a website" aria-label="Search or enter a website" autocomplete="off" autofocus>
 <button aria-label="Go"><svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" fill="none"><path d="M2 10H17M10 3L17 10L10 17"/></svg></button></form>
-<nav id="links" aria-label="Shortcuts"></nav></main>
+<nav id="links" aria-label="Shortcuts"></nav>
+<button hidden id="resume"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none"><path d="M6 4Q6 2 8 2H16Q18 2 18 4V21L12 17L6 21Z"/></svg>
+<span><small id="progress"></small><b id="reading"></b></span><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M6 3L12 9L6 15"/></svg><i id="bar"></i></button></main>
 <footer><div><button class="pill" data-action="canvas" aria-label="Research Canvas" title="Research Canvas · ⇧⌘Y"><svg width="16" height="16" viewBox="0 0 18 18" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M2 2V16 M6 2V16 M10 2L16 16"/></svg><span>Canvas</span></button>
 <button class="pill" data-action="recall" aria-label="Recall" title="Search local history"><svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M3 9A7 7 0 1 1 4 14 M1 5L3 9L7 7 M10 5V10L13 12"/></svg><span>Recall</span></button></div>
 <button class="pill" data-action="customize" aria-label="Customize Space" title="Customize Space"><svg width="16" height="16" viewBox="0 0 18 18" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M1 5H6M10 5H17M1 13H10M14 13H17"/><circle cx="8" cy="5" r="2"/><circle cx="12" cy="13" r="2"/></svg><span>Customize</span></button></footer>
@@ -121,6 +135,13 @@ footer{padding-top:14px}footer div{display:flex;gap:8px}
 const config=__SPACE_DATA__,get=id=>document.getElementById(id);
 document.body.style.setProperty('--accent','#'+config.accents[config.style.accent]);
 get('name').textContent=config.space;
+if(config.resume){
+ get('reading').textContent=config.resume.title;
+ get('progress').textContent=config.resume.detail;
+ get('bar').style.width=(config.resume.fraction*100)+'%';
+ get('resume').dataset.action='resume';
+ get('resume').hidden=false;
+}
 get('query').value=config.draft||'';
 addEventListener('pageshow',()=>window.webkit?.messageHandlers?.spaceHome?.postMessage({ticket:config.ticket,action:'visible'}));
 const short=matchMedia('(max-width: 365px)');

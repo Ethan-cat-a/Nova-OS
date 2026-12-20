@@ -52,6 +52,22 @@ final class GhostPreview: NSObject, WKNavigationDelegate, NSPopoverDelegate {
     private var monitor: Any?
     private weak var preview: WKWebView?
     private var openLink: (() -> Void)?
+    private var splitLink: (() -> Void)?
+    var openBeside: ((URL, WKWebView) -> Void)?
+
+    static func canPeek(_ url: URL, flags: NSEvent.ModifierFlags) -> Bool {
+        flags.intersection([.option, .command, .control, .shift]) == .option &&
+        ["https","http"].contains(url.scheme?.lowercased() ?? "") &&
+        url.host != nil && url.user == nil && url.password == nil
+    }
+
+    func quickPeek(_ url: URL, in source: WKWebView, open: @escaping (URL) -> Void) {
+        dismiss()
+        guard let window = source.window, allowed(url) else { return }
+        var point = source.convert(window.mouseLocationOutsideOfEventStream, from: nil)
+        if !source.bounds.contains(point) { point = NSPoint(x: source.bounds.midX, y: source.bounds.midY) }
+        show(url, at: point, in: source, open: open)
+    }
 
     func install(in window: NSWindow, source: @escaping () -> WKWebView?, open: @escaping (URL) -> Void) {
         window.acceptsMouseMovedEvents = true
@@ -59,7 +75,7 @@ final class GhostPreview: NSObject, WKNavigationDelegate, NSPopoverDelegate {
             guard let self, let window, !self.popover.isShown else { return event }
             self.pending?.cancel()
             self.generation += 1
-            guard event.modifierFlags.contains(.option), window.isKeyWindow,
+            guard event.modifierFlags.intersection([.option,.command,.control,.shift]) == .option, window.isKeyWindow,
                   event.window === window, event.type == .mouseMoved || event.type == .flagsChanged,
                   let view = source() else { return event }
             let token = self.generation
@@ -86,7 +102,7 @@ final class GhostPreview: NSObject, WKNavigationDelegate, NSPopoverDelegate {
     }
 
     private func allowed(_ url: URL) -> Bool {
-        ["https", "http"].contains(url.scheme?.lowercased() ?? "") && url.host != nil && url.user == nil && url.password == nil
+        Self.canPeek(url, flags: .option)
     }
 
     private func show(_ url: URL, at point: NSPoint, in source: WKWebView, open: @escaping (URL) -> Void) {
@@ -101,16 +117,24 @@ final class GhostPreview: NSObject, WKNavigationDelegate, NSPopoverDelegate {
         let controller = NSViewController()
         controller.view = NSView(frame: NSRect(x: 0, y: 0, width: 440, height: 376))
         let label = NSTextField(labelWithString: url.host ?? "")
-        label.frame = NSRect(x: 14, y: 344, width: 235, height: 19)
+        label.frame = NSRect(x: 14, y: 344, width: 184, height: 19)
         label.lineBreakMode = .byTruncatingMiddle
         label.toolTip = url.absoluteString
-        let button = NSButton(title: "Open in New Tab", target: self, action: #selector(promote))
-        button.frame = NSRect(x: 250, y: 337, width: 150, height: 32)
+        let button = NSButton(title: "New Tab", target: self, action: #selector(promote))
+        button.frame = NSRect(x: 204, y: 337, width: 94, height: 32)
+        button.toolTip = "Open this link in a new tab"
+        let beside = NSButton(title: "Split View", target: self, action: #selector(promoteBeside))
+        beside.frame = NSRect(x: 298, y: 337, width: 102, height: 32)
+        beside.toolTip = "Open beside the original page"
+        beside.isEnabled = openBeside != nil
         let close = NSButton(title: "×", target: self, action: #selector(dismiss))
         close.frame = NSRect(x: 400, y: 337, width: 34, height: 32)
         close.toolTip = "Close preview"
-        for child in [web, label, button, close] as [NSView] { controller.view.addSubview(child) }
+        for child in [web, label, button, beside, close] as [NSView] { controller.view.addSubview(child) }
         openLink = { open(url) }
+        splitLink = { [weak self, weak source] in
+            if let source { self?.openBeside?(url, source) }
+        }
         popover.contentViewController = controller
         popover.behavior = .transient
         popover.delegate = self
@@ -126,6 +150,12 @@ final class GhostPreview: NSObject, WKNavigationDelegate, NSPopoverDelegate {
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         if webView === preview { dismiss() }
+    }
+
+    @objc private func promoteBeside() {
+        let action = splitLink
+        dismiss()
+        action?()
     }
 
     @objc private func promote() {
@@ -152,6 +182,7 @@ final class GhostPreview: NSObject, WKNavigationDelegate, NSPopoverDelegate {
         preview = nil
         popover.contentViewController = nil
         openLink = nil
+        splitLink = nil
     }
 
     deinit { if let monitor { NSEvent.removeMonitor(monitor) } }

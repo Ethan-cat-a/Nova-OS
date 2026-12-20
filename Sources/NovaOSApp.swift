@@ -228,6 +228,8 @@ private final class BrowserTab {
     var isSleeping: Bool { sleepState != nil }
     var sessionEntry: SessionEntry
     var group: String?
+    var resumeAddress: String?
+    var homeReading: ReadingMark?
     var homeTicket: UUID?
     var dashboardStale = false
     var isPinned = false
@@ -363,6 +365,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         let visitID: UUID?
     }
     private let ghost = GhostPreview()
+    private let continuity = ContinuityStore()
+    private var continuityEnabled = !UserDefaults.standard.bool(forKey: ReadingTracker.disabledKey)
     private var trees: [UUID: DiscoveryTree] = [:]
     private let intelligence = Intelligence()
     private var intelligenceButton: NSButton!
@@ -416,6 +420,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         blocker.changed = { [weak self] in self?.refreshProtection() }
         refreshProtection()
         split.didResize = { [weak self] in self?.scheduleSessionSave() }
+        continuity.directory = ContinuityStore.location
         restoreSession()
         desktopBridge.page = { [weak self] in self?.selectedTab?.loadedView }
         desktopBridge.start()
@@ -439,6 +444,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         }
         syncVisits()
         intelligence.start()
+        ghost.openBeside = { [weak self] url, source in
+            self?.openPeekBeside(url, source: source)
+        }
         ghost.install(in: window, source: { [weak self] in self?.selectedTab?.loadedView }) { [weak self] url in
             self?.openBranch(url, parent: self?.selectedTab?.visitID)
         }
@@ -456,6 +464,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     func applicationWillTerminate(_ notification: Notification) {
         canvas?.end()
         saveSession()
+        continuity.flush()
         split.close()
         ghost.dismiss()
         intelligence.stop()
@@ -880,6 +889,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     private func restoreFlowTabs(_ space: FlowSpaceState) {
         pendingSessionSave?.cancel()
+        continuity.activate(space.id)
         let layout = appearance(for: space).layout
         if layoutMode != layout {
             layoutMode = layout
@@ -890,6 +900,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             let entry = SessionEntry(kind: kind, value: snapshot.value)
             let tab = createTab(entry: entry, select: false, loadImmediately: false,
                                 id: snapshot.id, pinned: snapshot.pinned)
+            tab.resumeAddress = kind == .website ? snapshot.value : nil
             tab.group = snapshot.group
             sizeTab(tab)
             if !snapshot.title.isEmpty { tab.button.title = String(snapshot.title.prefix(30)) }
@@ -916,7 +927,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         }
         canvas?.end()
         canvas = nil
-        if saveCurrent { snapshotCurrentSpace() }
+        if saveCurrent {
+            snapshotCurrentSpace()
+            captureCheckpoint(.automatic)
+        }
         split.close()
         dimension.close()
         // Preserve closed-tab recovery within the owning Space, never leak it to another.
@@ -980,6 +994,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let replacement = flowState.spaces.first { $0.id != flowState.activeSpaceID }!.id
         let removedID = flowState.activeSpaceID
+        do { try continuity.clear(space: removedID) }
+        catch { return showFlowAlert("Couldn’t remove this Space", detail: "Its saved checkpoints could not be deleted.") }
         if let url = ResearchCanvas.location(removedID), FileManager.default.fileExists(atPath:url.path) {
             do { try FileManager.default.removeItem(at:url) }
             catch { return showFlowAlert("Couldn’t remove this Space",detail:"Its research canvas could not be deleted.") }
@@ -1344,6 +1360,13 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                 }
             }
         }
+        offer("Space Time Machine", "Preview a checkpoint and recover tabs in a new Space", "clock.arrow.circlepath", bonus: 38) { [weak self] in self?.showTimeMachine() }
+        if continuityEnabled {
+            offer("Save Checkpoint", "Remember tabs, groups and Split View", "clock.badge.checkmark", bonus: 28) { [weak self] in self?.saveCheckpoint() }
+            if let mark = continuity.latest {
+                offer(mark.detail, mark.title, "bookmark", bonus: 36) { [weak self] in self?.resumeReading(mark) }
+            }
+        }
         offer("Customize Space", "Wallpaper, accent, layout and shortcuts", "paintpalette", bonus: 45) { [weak self] in self?.customizeSpace() }
         if shortcutURL != nil {
             offer(shortcutAction, "New tab shortcuts in this Space", "pin", bonus: 30) { [weak self] in self?.toggleShortcut() }
@@ -1583,6 +1606,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         let configuration = supplied ?? WKWebViewConfiguration()
         configuration.userContentController = WKUserContentController()
         configuration.userContentController.addUserScript(Velocity.editTracker)
+        ReadingTracker.install(in: configuration.userContentController, handler: self)
         configuration.userContentController.add(self, name: "novaNavigate")
         configuration.userContentController.add(self, name: "spaceHome")
         configuration.userContentController.add(self, name: "novaCache")
@@ -1713,6 +1737,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         ghost.dismiss()
         selectedTab?.idleSince = Date()
         selectedTabID = tab.id
+        if tab.sessionEntry.kind == .home && tab.hasLoaded && tab.homeReading != currentReading {
+            tab.dashboardStale = true
+        }
         reveal(tab)
         loadTabIfNeeded(tab)
         if split.contains(tab.id) {
@@ -1879,6 +1906,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == ReadingTracker.handler {
+            receiveProgress(message)
+            return
+        }
         guard message.frameInfo.isMainFrame, let webView = message.webView,
               let tab = tab(for: webView), tab.isInternalPage else { return }
         if message.name == "spaceHome" {
@@ -1904,6 +1935,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                 case "recall": self.showRecall()
                 case "spaces": self.spacesMenu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
                 case "customize": self.customizeSpace()
+                case "resume":
+                    if let mark = tab.homeReading { self.resumeReading(mark) }
                 default: break
                 }
             }
@@ -1950,6 +1983,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             return
         }
         flowState = .fresh()
+        continuity.activate(flowState.activeSpaceID)
         guard let data = UserDefaults.standard.data(forKey: Self.sessionDefaultsKey),
               let saved = try? JSONDecoder().decode(SavedSession.self, from: data), !saved.tabs.isEmpty else {
             _ = createTab()
@@ -2035,6 +2069,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             UserDefaults.standard.set(data, forKey: Self.sessionDefaultsKey)
         }
         snapshotCurrentSpace()
+        captureCheckpoint(.automatic)
         persistFlowState()
     }
 
@@ -2239,6 +2274,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             }
             menu.addItem(.separator())
             for (title, action) in [
+                ("Space Time Machine…", #selector(showTimeMachine)),
+                ("Save Checkpoint", #selector(saveCheckpoint)),
                 ("Save Current Space as Trail…", #selector(saveCurrentSpaceAsTrail)),
                 ("Open Vaeltrio Trails…", #selector(showSavedTrails))
             ] {
@@ -2273,9 +2310,13 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         } else if menu === historyMenu {
             menu.removeAllItems()
             menu.addItem(withTitle: "Recall…", action: #selector(showRecall), keyEquivalent: "").target = self
-            let clearItem = NSMenuItem(title: "Clear History", action: #selector(clearHistory), keyEquivalent: "")
+            let recording = NSMenuItem(title: "Remember Progress and Checkpoints", action: #selector(toggleContinuity), keyEquivalent: "")
+            recording.target = self
+            recording.state = continuityEnabled ? .on : .off
+            menu.addItem(recording)
+            let clearItem = NSMenuItem(title: "Clear History and Checkpoints", action: #selector(clearHistory), keyEquivalent: "")
             clearItem.target = self
-            clearItem.isEnabled = !history.isEmpty
+            clearItem.isEnabled = true
             menu.addItem(clearItem)
             menu.addItem(.separator())
             if history.isEmpty {
@@ -2532,13 +2573,19 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     @objc private func clearHistory() {
+        do { try continuity.clear() }
+        catch { showFlowAlert("Couldn’t clear saved progress", detail: error.localizedDescription) }
+        for tab in tabs {
+            tab.resumeAddress = nil
+            tab.homeReading = nil
+        }
         trees.removeAll()
         tabs.forEach { $0.visitID = nil }
         recentlyClosedBySpace.removeAll()
         recentlyClosedTabs.removeAll()
         history.removeAll()
         saveHistory()
-        if currentStyle.frequent { refreshDashboards() }
+        refreshDashboards()
         addressField?.recentSearches = []
         if addressPopover?.isShown == true { addressPopover.performClose(nil) }
     }
@@ -2568,6 +2615,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     private func closeTab(id: String?) {
         guard let tab = tab(id: id), let index = tabs.firstIndex(where: { $0.id == tab.id }) else { return }
+        if continuityEnabled && tab.sessionEntry.kind != .home {
+            snapshotCurrentSpace()
+            captureCheckpoint(.close)
+        }
         let wasSelected = tab.id == selectedTabID
         let survivor = split.other(tab.id)
         if survivor != nil { split.close() }
@@ -2655,6 +2706,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard let tab = tab(for: webView) else { return }
+        if continuityEnabled, let address = tab.resumeAddress,
+           address == webView.url?.absoluteString, let mark = continuity.reading(for: address) {
+            ReadingTracker.restore(mark, in: webView)
+        }
+        tab.resumeAddress = nil
         tab.sleepingTitle = nil
         tab.lastAccent = webView.themeColor
         if tab.isInternalPage { tab.visitID = nil }
@@ -2743,6 +2799,16 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         decidePolicyFor navigationAction: WKNavigationAction,
         decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
     ) {
+        if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url,
+           GhostPreview.canPeek(url, flags: navigationAction.modifierFlags),
+           let source = tab(for: webView), webView.window != nil,
+           source.id == selectedTabID || split.contains(source.id) {
+            decisionHandler(.cancel)
+            ghost.quickPeek(url, in: webView) { [weak self, weak source] link in
+                self?.openBranch(link, parent: source?.visitID)
+            }
+            return
+        }
         if navigationAction.shouldPerformDownload {
             decisionHandler(.download)
             return
@@ -3277,8 +3343,101 @@ private extension AppDelegate {
            let bytes = try? Data(contentsOf: file) {
             dashboardPhoto = (space.id, bytes.base64EncodedString())
         }
+        tab.homeReading = currentReading
+        let resume = tab.homeReading.map { SpaceHome.Resume(title: $0.title, detail: $0.detail, fraction: $0.fraction) }
         let html = SpaceHome.html(space: space.name, style: style, links: SpaceHome.links(pins: pins, history: recent),
-                                  ticket: ticket, photo: style.scene == 4 ? dashboardPhoto?.data : nil, draft: draft)
+                                  ticket: ticket, photo: style.scene == 4 ? dashboardPhoto?.data : nil, draft: draft, resume: resume)
         tab.webView.loadHTMLString(html, baseURL: nil)
+    }
+}
+
+private extension AppDelegate {
+    var currentReading: ReadingMark? { continuityEnabled ? continuity.latest : nil }
+
+    func receiveProgress(_ message: WKScriptMessage) {
+        guard continuityEnabled, message.frameInfo.isMainFrame, let view = message.webView,
+              let tab = tab(for: view), !tab.isInternalPage, !view.isLoading,
+              let body = message.body as? [String:Any], let address = body["address"] as? String,
+              view.url?.absoluteString == address, ReadingMark.eligible(address),
+              let fraction = body["fraction"] as? Double, fraction.isFinite else { return }
+        let title = view.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let mark = ReadingMark(address: address, title: String((title.isEmpty ? view.url?.host ?? "Page" : title).prefix(150)),
+                               fraction: fraction, seconds: body["seconds"] as? Double, date: Date())
+        continuity.record(mark)
+    }
+
+    func resumeReading(_ mark: ReadingMark) {
+        guard continuityEnabled, let current = continuity.reading(for: mark.address) else { return }
+        if let tab = tabs.first(where: { $0.pageURL?.absoluteString == current.address }) {
+            if tab.loadedView == nil { tab.resumeAddress = current.address }
+            selectTab(tab)
+        } else if let tab = selectedTab, tab.sessionEntry.kind == .home {
+            tab.resumeAddress = current.address
+            navigate(current.address, in: tab)
+        } else if tabs.count < 40 {
+            let tab = createTab(entry: SessionEntry(kind: .website, value: current.address), select: false, loadImmediately: false)
+            tab.resumeAddress = current.address
+            selectTab(tab)
+        } else {
+            showFlowAlert("Space tab limit", detail: "Close a tab before resuming this page.")
+        }
+    }
+
+    func openPeekBeside(_ url: URL, source: WKWebView) {
+        guard let original = tab(for: source), original.id == selectedTabID || split.contains(original.id) else { return }
+        guard tabs.count < 40 else {
+            return showFlowAlert("Space tab limit", detail: "Close a tab before opening another page.")
+        }
+        let other = createTab(entry: SessionEntry(kind: .website, value: url.absoluteString), select: false, loadImmediately: false)
+        other.visitID = original.visitID
+        beginSplit(original, other)
+        selectTab(other)
+    }
+
+    @objc func toggleContinuity() {
+        continuityEnabled.toggle()
+        UserDefaults.standard.set(!continuityEnabled, forKey: ReadingTracker.disabledKey)
+        refreshDashboards()
+    }
+
+    @discardableResult
+    func captureCheckpoint(_ trigger: ContinuityStore.Trigger) -> Bool {
+        guard continuityEnabled, let space = flowState.activeSpace else { return false }
+        return continuity.capture(space, layout: layoutMode, trigger: trigger)
+    }
+
+    @objc func saveCheckpoint() {
+        guard continuityEnabled else {
+            return showFlowAlert("Recording is paused", detail: "Turn on Remember Progress and Checkpoints in History.")
+        }
+        snapshotCurrentSpace()
+        guard captureCheckpoint(.manual) else {
+            return showFlowAlert("No checkpoint saved", detail: "Open a website or search first. If a page is already open, check free disk space. Private links may be excluded.")
+        }
+        showFlowAlert("Checkpoint saved", detail: "Open Spaces → Space Time Machine to review or recover your tabs.")
+    }
+
+    @objc func showTimeMachine() {
+        let points = continuity.checkpoints
+        guard !points.isEmpty else {
+            return showFlowAlert("No checkpoints in this Space", detail: "Choose Spaces → Save Checkpoint with a website open. Recording can be enabled in History.")
+        }
+        guard flowState.spaces.count < 8 else {
+            return showFlowAlert("All eight Spaces are in use", detail: "Recovery opens a new Space to protect your current tabs. Make room for another Space first.")
+        }
+        guard let space = flowState.activeSpace else { return }
+        let picker = CheckpointPicker(points)
+        // NSPopUpButton holds its target weakly during the modal session.
+        defer { withExtendedLifetime(picker) {} }
+        guard let point = picker.pick(space.name), flowState.activeSpaceID == space.id else { return }
+        recover(point, from: space)
+    }
+
+    func recover(_ point: SpaceCheckpoint, from space: FlowSpaceState) {
+        guard flowState.spaces.count < 8, flowState.activeSpaceID == space.id else { return }
+        let copy = point.recovered(name: space.name, appearance: currentStyle)
+        flowState.spaces.append(copy)
+        switchToSpace(copy.id)
+        if flowState.activeSpaceID != copy.id { flowState.spaces.removeAll { $0.id == copy.id } }
     }
 }

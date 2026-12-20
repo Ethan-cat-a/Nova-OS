@@ -15,7 +15,7 @@ let package = Package(
             name: "NovaOS",
             dependencies: [.product(name: "Sparkle", package: "Sparkle")],
             path: "Sources",
-            sources: ["SpaceHome.swift", "Research.swift", "ResearchCanvas.swift", "Recall.swift", "EssentialsUI.swift", "BrowserImport.swift", "LoginVault.swift", "LiveSplit.swift", "ContentBlocker.swift", "DesktopBridge.swift", "Caelvyr.swift", "CaelvyrClient.swift", "Velocity.swift", "Intelligence.swift", "Discovery.swift", "NovaOSApp.swift", "NovaNavigation.swift", "OrbitBrowserTools.swift", "FlowBrowserUI.swift", "FlowState.swift", "MorphDimensionState.swift", "MorphDimensionUI.swift"]
+            sources: ["CheckpointPicker.swift", "Continuity.swift", "ReadingTracker.swift", "SpaceHome.swift", "Research.swift", "ResearchCanvas.swift", "Recall.swift", "EssentialsUI.swift", "BrowserImport.swift", "LoginVault.swift", "LiveSplit.swift", "ContentBlocker.swift", "DesktopBridge.swift", "Caelvyr.swift", "CaelvyrClient.swift", "Velocity.swift", "Intelligence.swift", "Discovery.swift", "NovaOSApp.swift", "NovaNavigation.swift", "OrbitBrowserTools.swift", "FlowBrowserUI.swift", "FlowState.swift", "MorphDimensionState.swift", "MorphDimensionUI.swift"]
         ),
         .testTarget(name: "NovaOSTests", dependencies: ["NovaOS"], path: "Tests/NovaOSTests")
     ]

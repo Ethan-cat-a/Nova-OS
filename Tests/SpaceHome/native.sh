@@ -9,7 +9,9 @@ cp Sources/*.swift "$dir/"
 # substitute a recorder for each dashboard action that would pop up native UI.
 sed -i '' -e '/^@main$/d' -e '/^        window.makeKeyAndOrderFront(nil)$/d' \
   -e '/^        NSApp.activate(ignoringOtherApps: true)$/d' \
-  -e '/^        UserDefaults.standard.set(data, forKey: Self.bookmarksDefaultsKey)$/d' \
+  -e '/^        UserDefaults.standard.set(data, forKey: Self.bookmarksDefaultsKey)$/c\
+        _ = data
+' -e '/^    private func loadTabIfNeeded(_ tab: BrowserTab) {/,/^    }$/s/tab.webView.load(URLRequest(url: url))/_ = url/' \
   -e '/^    private func persistFlowState() {/,/^    }$/c\
     private func persistFlowState() {}
 ' -e '/^    private func scheduleSessionSave() {/,/^    }$/c\
@@ -18,6 +20,10 @@ sed -i '' -e '/^@main$/d' -e '/^        window.makeKeyAndOrderFront(nil)$/d' \
                 DashboardTest.actions.append(action)
 ' -e '/^        if message.name == "spaceHome" {/i\
         if message.name == "novaNavigate" { DashboardTest.input = message.body as? String; return }
+' -e '/^            ghost.quickPeek(url, in: webView)/,/^            }$/c\
+            DashboardTest.peeked = url
+' -e '/^        if navigationAction.shouldPerformDownload {/i\
+        if navigationAction.navigationType == .linkActivated { decisionHandler(.cancel); return }
 ' -e '/^        ContentBlocker.shared.install(in: configuration)/c\
         configuration.websiteDataStore = .nonPersistent()
 ' "$dir/NovaOSApp.swift"
@@ -25,6 +31,9 @@ cat >> "$dir/NovaOSApp.swift" <<'TEST'
 
 extension AppDelegate {
     func verifyDashboard() async throws {
+        continuity.directory = URL(fileURLWithPath: CommandLine.arguments[1])
+        continuityEnabled = true
+        continuity.activate(flowState.activeSpaceID)
         configureMenu()
         createWindow()
         let first = flowState.activeSpaceID
@@ -60,6 +69,26 @@ extension AppDelegate {
         let draft = try await tab.webView.evaluateJavaScript("document.getElementById('query').value") as? String
         precondition(tab.homeTicket != oldTicket && draft == "  hello  ")
         print("PASS preserved search draft during customization")
+        window.contentView?.layoutSubtreeIfNeeded()
+        let view = tab.webView
+        let center = try await view.evaluateJavaScript("""
+            (()=>{const r=document.querySelector('#links a').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()
+            """) as! [Double]
+        let p = NSPoint(x:center[0],y:view.isFlipped ? center[1] : view.bounds.height - center[1])
+        let location = view.convert(p, to:nil)
+        let hit = window.contentView!.hitTest(location)!
+        for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = NSEvent.mouseEvent(with:kind,location:location,modifierFlags:.option,
+                timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:window.windowNumber,
+                context:nil,eventNumber:1,clickCount:1,pressure:1)!
+            if kind == .leftMouseDown { hit.mouseDown(with:event) } else { hit.mouseUp(with:event) }
+        }
+        for _ in 0..<50 {
+            if DashboardTest.peeked != nil { break }
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        precondition(DashboardTest.peeked?.host == "www.google.com" && tab.webView.url?.scheme == "about")
+        print("PASS WebKit Option-click intercepted before leaving the source")
         beginSplit(tab, other)
         selectTab(tab)
         switchToSpace(next.id)
@@ -94,9 +123,38 @@ extension AppDelegate {
         precondition(Set(rows.map(\.detail)).count == 7)
         precondition(addressSuggestions(for: "").last?.detail == "https://test.example/6")
         print("PASS bounded results, stable ties, deduplication, late exact match in 5,001 bookmarks")
+        let opened = tabs.first { $0.id == tab.id }!
+        selectTab(opened)
+        let original = opened.webView
+        let link = URL(string: "https://reading.example/chapter")!
+        openPeekBeside(link,source:original)
+        precondition(split.contains(opened.id) && split.contains(selectedTabID!))
+        precondition(opened.webView === original && selectedTab?.sessionEntry.value == link.absoluteString)
+        snapshotCurrentSpace()
+        let previous = flowState.activeSpace!
+        precondition(captureCheckpoint(.manual))
+        let saved = continuity.checkpoints.first!
+        recover(saved, from:previous)
+        precondition(flowState.activeSpaceID != previous.id && split.isOpen)
+        precondition(selectedTab?.sessionEntry.value == link.absoluteString)
+        precondition(flowState.spaces.first(where: { $0.id == previous.id })?.tabs == previous.tabs)
+        precondition(continuity.checkpoints.isEmpty)
+        switchToSpace(previous.id)
+        precondition(continuity.checkpoints.count == 1 && split.isOpen)
+        let mark = ReadingMark(address:link.absoluteString,title:"Stars",fraction:0.45,seconds:nil,date:Date())
+        continuity.record(mark)
+        let existing = selectedTabID!
+        let home = createTab()
+        precondition(home.homeReading == mark)
+        let count = tabs.count
+        resumeReading(mark)
+        precondition(selectedTabID == existing && tabs.count == count)
+        try continuity.clear()
+        print("PASS preview promotion, independent checkpoint recovery, original split preserved, resume reuses existing tab")
     }
 }
 @main @MainActor struct DashboardTest {
+    static var peeked: URL?
     static var actions: [String] = []
     static var input: String?
     static func main() async throws {
@@ -107,4 +165,4 @@ extension AppDelegate {
 TEST
 framework="$PWD/build/SwiftPM/debug"
 swiftc -F "$framework" -framework Sparkle -Xlinker -rpath -Xlinker "$framework" "$dir"/*.swift -o "$dir/probe"
-"$dir/probe"
+"$dir/probe" "$dir"
