@@ -3,127 +3,7 @@ import Sparkle
 import WebKit
 
 private enum NovaOS {
-    static let homeURL = URL(string: "https://nova-os-browse.vercel.app/")!
     static let appName = "Vaeltrio"
-    static let newTabHTML = #"""
-    <!doctype html>
-    <html lang="en">
-    <head>
-      <meta charset="utf-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1">
-      <meta name="color-scheme" content="light dark">
-      <title>New Tab — Vaeltrio</title>
-      <style>
-        :root {
-          color-scheme: light dark;
-          font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-          --background: #f7f7f9;
-          --foreground: #1d1d1f;
-          --secondary: #777780;
-          --muted: #92929b;
-          --surface: rgba(255,255,255,.82);
-          --tile: rgba(255,255,255,.66);
-          --border: rgba(35,35,50,.09);
-          --shadow: 0 12px 42px rgba(35,35,65,.06);
-          --accent: #6478d8;
-        }
-        @media (prefers-color-scheme: dark) {
-          :root {
-            --background: #17181c;
-            --foreground: #f5f5f7;
-            --secondary: #b0b0ba;
-            --muted: #92929d;
-            --surface: rgba(48,49,56,.85);
-            --tile: rgba(255,255,255,.055);
-            --border: rgba(255,255,255,.09);
-            --shadow: 0 16px 50px rgba(0,0,0,.14);
-            --accent: #a1aaf8;
-          }
-        }
-        * { box-sizing: border-box; }
-        body {
-          margin: 0; min-height: 100vh; display: grid; place-items: center;
-          background: radial-gradient(ellipse at 47% 10%, rgba(113,110,248,.16), transparent 54%),
-                      radial-gradient(ellipse at 100% 85%, rgba(53,190,181,.09), transparent 47%), var(--background);
-          color: var(--foreground);
-          padding: 46px 24px; -webkit-font-smoothing: antialiased;
-        }
-        main { width: min(650px,100%); text-align: center; margin-top: -4vh; }
-        .mark {
-          display: grid; place-items: center; width: 54px; height: 54px;
-          margin: 0 auto 20px; border-radius: 17px;
-          color: #fff; font-size: 27px;
-          background: linear-gradient(145deg,#799cf7,#3e55c7 50%,#151d3b);
-          box-shadow: 0 10px 30px rgba(100,120,216,.18);
-        }
-        .eyebrow { margin: 0; color: var(--secondary); font-size: 11px; font-weight: 650; letter-spacing: .14em; }
-        h1 { margin: 17px 0 6px; font-size: clamp(34px,5vw,46px); font-weight: 650; letter-spacing: -.055em; line-height: 1.15; }
-        .subtitle { margin: 0; color: var(--secondary); font-size: 14px; }
-        form {
-          display: flex; align-items: center; gap: 12px; height: 55px; max-width: 620px;
-          margin: 34px auto 0; padding: 0 18px; border-radius: 15px;
-          background: var(--surface); border: 1px solid var(--border);
-          box-shadow: var(--shadow); text-align: left;
-        }
-        form:focus-within { outline: 3px solid color-mix(in srgb, var(--accent) 18%, transparent); }
-        .search-icon { color: var(--muted); font-size: 22px; line-height: 1; }
-        input { flex: 1; min-width: 0; padding: 0; border: none; outline: none; background: transparent; color: var(--foreground); font: inherit; font-size: 15px; }
-        input::placeholder { color: var(--muted); }
-        .shortcut { flex: none; color: var(--muted); font-size: 11px; border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; }
-        .section-heading { margin: 39px 0 16px; color: var(--secondary); font-size: 11px; font-weight: 600; text-align: left; }
-        .favorites { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; }
-        .favorite {
-          display: flex; flex-direction: column; align-items: center; gap: 10px;
-          padding: 17px 8px 13px; border: 1px solid transparent; border-radius: 16px;
-          text-decoration: none; color: var(--foreground); font-size: 12px;
-          transition: background .16s ease,border-color .16s ease,transform .16s ease;
-        }
-        .favorite:hover, .favorite:focus-visible { background: var(--tile); border-color: var(--border); transform: translateY(-2px); outline: none; }
-        .tile { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 4px 18px rgba(0,0,0,.025); font-size: 22px; font-weight: 650; }
-        .tile.nova { color: #7588e0; }.tile.youtube { color: #f04c4c; }.tile.github { color: var(--foreground); }.tile.wiki { font-family: Georgia, serif; color: var(--foreground); }
-        footer { margin-top: 38px; color: var(--secondary); font-size: 12px; display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
-        kbd { font: 500 12px system-ui; color: var(--foreground); padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--tile); margin-right: 4px; }
-        @media (max-width: 500px) { main { margin-top: 0; } .favorites { gap: 4px; } .tile { width: 50px; height: 50px; } .shortcut { display: none; } }
-        @media (prefers-reduced-motion: reduce) { .favorite { transition: none; } }
-      </style>
-    </head>
-    <body>
-      <main>
-        <div class="mark" aria-hidden="true"><svg viewBox="0 0 512 512" width="54" height="54" fill="none">
-          <ellipse cx="256" cy="258" rx="204" ry="92" transform="rotate(-28 256 258)" stroke="#9befe0" stroke-opacity=".45" stroke-width="6"/>
-          <path d="M145 187c36 72 74 147 111 183 37-36 75-111 111-183" stroke="white" stroke-linejoin="round" stroke-width="26"/>
-          <circle cx="145" cy="187" r="23" fill="#a5f5e7"/><circle cx="367" cy="187" r="23" fill="#dde3ff"/><circle cx="256" cy="370" r="23" fill="white"/>
-        </svg></div>
-        <p class="eyebrow">Vaeltrio</p>
-        <h1 id="greeting">A better place to explore.</h1>
-        <p class="subtitle">Where will you go next?</p>
-        <form id="search" role="search">
-          <span class="search-icon" aria-hidden="true">⌕</span>
-          <input id="query" aria-label="Search Vaeltrio or enter a website" placeholder="Search or enter a website" autofocus autocomplete="off">
-          <span class="shortcut" aria-hidden="true">⌘ L</span>
-        </form>
-        <p class="section-heading">Favorites</p>
-        <nav class="favorites" aria-label="Favorite websites">
-          <a class="favorite" href="https://nova-os-browse.vercel.app/"><span class="tile nova">V</span><span>Vaeltrio</span></a>
-          <a class="favorite" href="https://www.youtube.com/"><span class="tile youtube">▶</span><span>YouTube</span></a>
-          <a class="favorite" href="https://github.com/"><span class="tile github">⌘</span><span>GitHub</span></a>
-          <a class="favorite" href="https://en.wikipedia.org/"><span class="tile wiki">W</span><span>Wikipedia</span></a>
-        </nav>
-        <footer><span><kbd>⌘K</kbd> Command Center</span><span><kbd>⇧⌘B</kbd> Tab layout</span><span><kbd>⇧⌘P</kbd> Performance</span></footer>
-      </main>
-      <script>
-        const hour = new Date().getHours();
-        document.getElementById('greeting').textContent =
-          hour < 12 ? 'Good morning.' : hour < 17 ? 'Good afternoon.' : 'Good evening.';
-        document.getElementById('search').addEventListener('submit', event => {
-          event.preventDefault();
-          const query = document.getElementById('query').value.trim();
-          if (query) window.webkit.messageHandlers.novaNavigate.postMessage(query);
-        });
-      </script>
-    </body>
-    </html>
-    """#
 
     static func javascriptLiteral(_ value: Any, fallback: String) -> String {
         let encoded = (try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]))
@@ -255,7 +135,8 @@ private struct NovaOSMacApp {
 
 @MainActor
 private final class FrostTabStackView: NSStackView {
-    var accent = NSColor.systemIndigo { didSet { needsDisplay = true } }
+    var accent = NSColor.systemIndigo { didSet { if oldValue != accent { needsDisplay = true } } }
+    private var hovering = false { didSet { if oldValue != hovering { needsDisplay = true } } }
     var hover: (() -> Void)?
     private var tracking: NSTrackingArea?
     private var hoverWork: DispatchWorkItem?
@@ -267,6 +148,7 @@ private final class FrostTabStackView: NSStackView {
         tracking = area
     }
     override func mouseEntered(with event: NSEvent) {
+        hovering = true
         hoverWork?.cancel()
         guard UserDefaults.standard.bool(forKey: Velocity.preloadKey) else { return }
         let work = DispatchWorkItem { [weak self] in
@@ -277,7 +159,7 @@ private final class FrostTabStackView: NSStackView {
         hoverWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
     }
-    override func mouseExited(with event: NSEvent) { hoverWork?.cancel() }
+    override func mouseExited(with event: NSEvent) { hovering = false; hoverWork?.cancel() }
 
     var onTabDrop: ((UUID, UUID) -> Bool)?
 
@@ -292,7 +174,7 @@ private final class FrostTabStackView: NSStackView {
         return onTabDrop?(source, target) ?? false
     }
     var isActiveTab = false {
-        didSet { needsDisplay = true }
+        didSet { if oldValue != isActiveTab { needsDisplay = true } }
     }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -305,12 +187,15 @@ private final class FrostTabStackView: NSStackView {
         let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 9, yRadius: 9)
         if isActiveTab {
             NSGradient(starting: accent.withAlphaComponent(0.24),
-                       ending: NSColor.systemPurple.withAlphaComponent(0.10))?.draw(in: shape, angle: 12)
+                       ending: accent.withAlphaComponent(0.07))?.draw(in: shape, angle: 12)
             accent.withAlphaComponent(0.40).setStroke()
             shape.lineWidth = 1
             shape.stroke()
-        } else {
-            NSColor.labelColor.withAlphaComponent(0.035).setFill()
+            accent.setFill()
+            NSBezierPath(roundedRect: NSRect(x: bounds.midX - 10, y: 2, width: 20, height: 2),
+                         xRadius: 1, yRadius: 1).fill()
+        } else if hovering {
+            NSColor.labelColor.withAlphaComponent(0.075).setFill()
             shape.fill()
         }
     }
@@ -343,6 +228,8 @@ private final class BrowserTab {
     var isSleeping: Bool { sleepState != nil }
     var sessionEntry: SessionEntry
     var group: String?
+    var homeTicket: UUID?
+    var dashboardStale = false
     var isPinned = false
     var faviconURLString: String?
     var faviconRequestID: UUID?
@@ -434,6 +321,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var addressSurface: NSView!
     private let velocityPanel = VelocityPanel()
     private var sleepTimer: Timer?
+    private var dashboardPhoto: (id: UUID, data: String)?
     private var layoutMode = UserDefaults.standard.integer(forKey: Velocity.layoutKey)
     private var lastPreload = Date.distantPast
     private let split = LiveSplit()
@@ -537,6 +425,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             DispatchQueue.main.async { self.application(NSApp, open: [url]) }
         }
         sleepTimer = Timer.scheduledTimer(timeInterval: 60, target: self, selector: #selector(sleepIdle), userInfo: nil, repeats: true)
+        sleepTimer?.tolerance = 10
         intelligence.source = { [weak self] in self?.selectedTab?.loadedView }
         intelligence.open = { [weak self] url in
             guard let self, ["https", "http"].contains(url.scheme?.lowercased() ?? "") else { return }
@@ -745,7 +634,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         addressContainer.state = .followsWindowActiveState
         addressContainer.translatesAutoresizingMaskIntoConstraints = false
         addressContainer.wantsLayer = true
-        addressContainer.layer?.cornerRadius = 10
+        addressContainer.layer?.cornerRadius = 15
         addressContainer.layer?.masksToBounds = true
         addressContainer.addSubview(addressField)
         protectionButton = makeSymbolButton("shield", tooltip: "Ad and tracker blocking", action: #selector(showProtection))
@@ -828,8 +717,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         addressPopover.contentViewController = controller
     }
 
-    private func refreshAddressSuggestions(for rawInput: String) {
-        guard addressPopover != nil, addressSuggestionStack != nil else { return }
+    private func addressSuggestions(for rawInput: String) -> [AddressSuggestion] {
         let input = rawInput.trimmingCharacters(in: .whitespacesAndNewlines)
         let needle = input.lowercased()
         var suggestions: [AddressSuggestion] = []
@@ -852,40 +740,47 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                     icon: "square.on.square", sessionEntry: tab.sessionEntry, tabID: tab.id))
             }
         }
+        // Keep just the visible rows. Earlier entries win ties and an open tab
+        // takes precedence over the same URL from history or a bookmark.
+        var rows = [(score: Int, row: AddressSuggestion)]()
+        func offer(_ score: Int, _ suggestion: @autoclosure () -> AddressSuggestion) {
+            if rows.count == 7 && score <= rows[6].score { return }
+            let row = suggestion()
+            if let index = rows.firstIndex(where: {
+                $0.row.sessionEntry.kind == row.sessionEntry.kind && $0.row.sessionEntry.value == row.sessionEntry.value
+            }) {
+                guard score > rows[index].score else { return }
+                rows.remove(at: index)
+            }
+            let index = rows.firstIndex { $0.score < score } ?? rows.count
+            rows.insert((score, row), at: index)
+            if rows.count > 7 { rows.removeLast() }
+        }
+        for row in suggestions { offer(row.tabID == nil ? 600 : 500, row) }
         for item in history {
-            guard let value = item.sessionEntry.value,
-                  input.isEmpty || item.title.lowercased().contains(needle) || value.lowercased().contains(needle) else { continue }
-            suggestions.append(AddressSuggestion(
-                title: item.title,
-                detail: value,
-                icon: item.sessionEntry.kind == .search ? "magnifyingglass" : "clock",
-                sessionEntry: item.sessionEntry
-            ))
+            if input.isEmpty && rows.count == 7 { break }
+            guard let value = item.sessionEntry.value else { continue }
+            let score = FlowOmniRank.score(title: item.title, detail: value, foldedQuery: needle)
+            if score > 0 {
+                offer(score, AddressSuggestion(title: item.title, detail: value,
+                    icon: item.sessionEntry.kind == .search ? "magnifyingglass" : "clock",
+                    sessionEntry: item.sessionEntry))
+            }
         }
         for bookmark in bookmarks {
-            guard input.isEmpty || bookmark.title.lowercased().contains(needle) || bookmark.url.lowercased().contains(needle) else { continue }
-            suggestions.append(AddressSuggestion(
-                title: bookmark.title,
-                detail: bookmark.url,
-                icon: "star.fill",
-                sessionEntry: SessionEntry(kind: .website, value: bookmark.url)
-            ))
-        }
-
-        if !input.isEmpty {
-            func rank(_ row: AddressSuggestion) -> Int {
-                if row.tabID != nil { return 500 }
-                if row.sessionEntry.kind == .search && row.sessionEntry.value == input { return 600 }
-                return FlowOmniRank.score(title: row.title, detail: row.detail, query: input) + (row.icon == "star.fill" ? 10 : 0)
+            if input.isEmpty && rows.count == 7 { break }
+            let score = FlowOmniRank.score(title: bookmark.title, detail: bookmark.url, foldedQuery: needle)
+            if score > 0 {
+                offer(input.isEmpty ? score : score + 10, AddressSuggestion(title: bookmark.title,
+                    detail: bookmark.url, icon: "star.fill", sessionEntry: SessionEntry(kind: .website, value: bookmark.url)))
             }
-            suggestions = suggestions.map { (rank($0), $0) }.sorted { $0.0 > $1.0 }.map { $0.1 }
         }
-        var seen = Set<String>()
-        suggestions = suggestions.filter { suggestion in
-            let key = "\(suggestion.sessionEntry.kind.rawValue):\(suggestion.sessionEntry.value ?? "")"
-            return seen.insert(key).inserted
-        }
-        suggestions = Array(suggestions.prefix(7))
+        return rows.map(\.row)
+    }
+
+    private func refreshAddressSuggestions(for rawInput: String) {
+        guard addressPopover != nil, addressSuggestionStack != nil else { return }
+        let suggestions = addressSuggestions(for: rawInput)
         addressSuggestionStack.arrangedSubviews.forEach { view in
             addressSuggestionStack.removeArrangedSubview(view)
             view.removeFromSuperview()
@@ -985,6 +880,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     private func restoreFlowTabs(_ space: FlowSpaceState) {
         pendingSessionSave?.cancel()
+        let layout = appearance(for: space).layout
+        if layoutMode != layout {
+            layoutMode = layout
+            applyLayout()
+        }
         for snapshot in FlowOrder.pinnedFirst(space.tabs) {
             let kind = SessionEntry.Kind(rawValue: snapshot.kind) ?? .home
             let entry = SessionEntry(kind: kind, value: snapshot.value)
@@ -994,17 +894,16 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             sizeTab(tab)
             if !snapshot.title.isEmpty { tab.button.title = String(snapshot.title.prefix(30)) }
         }
-        if tabs.isEmpty { _ = createTab() }
+        if tabs.isEmpty { _ = createTab(select: false, loadImmediately: false) }
         clearSingletonGroups()
         let restored = tabs.first(where: { $0.id == space.selectedTabID }) ?? tabs[0]
-        selectTab(restored)
         if let pair = space.split, let left = tabs.first(where: { $0.id == pair.left }),
            let right = tabs.first(where: { $0.id == pair.right }), left !== right,
            restored === left || restored === right {
             window.contentView?.layoutSubtreeIfNeeded()
             beginSplit(left, right, restoring: pair)
-            selectTab(restored)
         }
+        selectTab(restored)
         scheduleSessionSave()
     }
 
@@ -1036,6 +935,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             tab.itemView.removeFromSuperview()
         }
         contentHost.subviews.forEach { $0.removeFromSuperview() }
+        dashboardPhoto = nil
         flowState.activeSpaceID = spaceID
         recentlyClosedTabs = recentlyClosedBySpace.removeValue(forKey: spaceID) ?? []
         if let space = flowState.activeSpace { restoreFlowTabs(space) }
@@ -1064,6 +964,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
               let name = promptFlowName(title: "Rename Space", current: flowState.spaces[idx].name) else { return }
         flowState.spaces[idx].name = name
         canvas?.rename(name)
+        refreshDashboards()
         persistFlowState()
     }
 
@@ -1083,6 +984,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             do { try FileManager.default.removeItem(at:url) }
             catch { return showFlowAlert("Couldn’t remove this Space",detail:"Its research canvas could not be deleted.") }
         }
+        if let photo = SpaceHome.photoURL(removedID) { try? FileManager.default.removeItem(at: photo) }
         flowState.spaces.remove(at: index)
         recentlyClosedBySpace.removeValue(forKey: removedID)
         trees.removeValue(forKey: removedID)
@@ -1221,8 +1123,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         }
         for (index, tab) in tabs.enumerated() {
             tabBar.insertArrangedSubview(tab.itemView, at: index)
-            updateTab(tab)
+            updateTab(tab, refreshStyles: false)
         }
+        updateTabStyles()
         scheduleSessionSave()
     }
 
@@ -1440,6 +1343,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                     self.loadSearch(query, in: tab)
                 }
             }
+        }
+        offer("Customize Space", "Wallpaper, accent, layout and shortcuts", "paintpalette", bonus: 45) { [weak self] in self?.customizeSpace() }
+        if shortcutURL != nil {
+            offer(shortcutAction, "New tab shortcuts in this Space", "pin", bonus: 30) { [weak self] in self?.toggleShortcut() }
         }
         offer("Research Canvas", "Collect sources, notes and citations · ⇧⌘Y", "books.vertical", bonus: 34) { [weak self] in self?.showCanvas() }
         offer("Smart Tab Groups", "Organize related tabs · ⇧⌘U", "rectangle.3.group") { [weak self] in self?.smartGroups() }
@@ -1677,6 +1584,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         configuration.userContentController = WKUserContentController()
         configuration.userContentController.addUserScript(Velocity.editTracker)
         configuration.userContentController.add(self, name: "novaNavigate")
+        configuration.userContentController.add(self, name: "spaceHome")
         configuration.userContentController.add(self, name: "novaCache")
         ContentBlocker.shared.install(in: configuration)
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -1809,7 +1717,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         loadTabIfNeeded(tab)
         if split.contains(tab.id) {
             split.highlight(tab.id)
-        } else {
+        } else if tab.webView.superview !== contentHost {
             split.close()
             contentHost.subviews.forEach { $0.removeFromSuperview() }
             tab.webView.translatesAutoresizingMaskIntoConstraints = false
@@ -1824,13 +1732,15 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         addressField.stringValue = displayAddress(for: tab.webView)
         progressIndicator.doubleValue = tab.webView.estimatedProgress
         progressIndicator.isHidden = !tab.webView.isLoading
-        updateNavigationButtons()
         updateTab(tab)
         scheduleSessionSave()
     }
 
     private func loadTabIfNeeded(_ tab: BrowserTab) {
-        guard !tab.hasLoaded else { return }
+        guard !tab.hasLoaded else {
+            if tab.dashboardStale && tab.isInternalPage && tab.sessionEntry.kind == .home { refreshDashboard(tab) }
+            return
+        }
         attachWebView(to: tab)
         tab.hasLoaded = true
         if let state = tab.sleepState {
@@ -1841,7 +1751,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         switch tab.sessionEntry.kind {
         case .home:
             tab.isInternalPage = true
-            tab.webView.loadHTMLString(NovaOS.newTabHTML, baseURL: nil)
+            loadDashboard(tab)
         case .search:
             let query = tab.sessionEntry.value ?? ""
             tab.isInternalPage = true
@@ -1851,7 +1761,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                   ["https", "http"].contains(url.scheme?.lowercased() ?? "") else {
                 tab.sessionEntry = SessionEntry(kind: .home, value: nil)
                 tab.isInternalPage = true
-                tab.webView.loadHTMLString(NovaOS.newTabHTML, baseURL: nil)
+                loadDashboard(tab)
                 return
             }
             tab.isInternalPage = false
@@ -1872,7 +1782,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         return tabs.first { $0.id == uuid }
     }
 
-    private func updateTab(_ tab: BrowserTab) {
+    private func updateTab(_ tab: BrowserTab, refreshStyles: Bool = true) {
         let pageTitle = tab.loadedView?.title?.trimmingCharacters(in: .whitespacesAndNewlines)
         let host = tab.pageURL?.host
         let title = (pageTitle?.isEmpty == false ? pageTitle : nil) ?? tab.sleepingTitle ?? host ?? (tab.loadedView == nil ? tab.button.title : "New Tab")
@@ -1887,7 +1797,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             updateNavigationButtons()
             updateBookmarkButton()
         }
-        updateTabStyles()
+        if refreshStyles { updateTabStyles() }
     }
 
     private func displayAddress(for webView: WKWebView) -> String {
@@ -1905,7 +1815,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private func updateTabStyles() {
         let accent = activeAccent
         addressSurface.layer?.borderColor = accent.withAlphaComponent(0.45).cgColor
-        addressSurface.layer?.borderWidth = UserDefaults.standard.bool(forKey: Velocity.themeKey) ? 1 : 0
+        addressSurface.layer?.borderWidth = 1
         layoutButton.contentTintColor = accent
         for tab in tabs {
             let selected = tab.id == selectedTabID
@@ -1943,7 +1853,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             tab.sessionEntry = SessionEntry(kind: .home, value: nil)
             tab.isInternalPage = true
             tab.hasLoaded = true
-            tab.webView.loadHTMLString(NovaOS.newTabHTML, baseURL: nil)
+            loadDashboard(tab)
             scheduleSessionSave()
         case .search:
             loadSearch(entry.value ?? "", in: tab)
@@ -1971,7 +1881,33 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let webView = message.webView,
               let tab = tab(for: webView), tab.isInternalPage else { return }
-        if message.name == "novaNavigate", let input = message.body as? String {
+        if message.name == "spaceHome" {
+            guard let payload = message.body as? [String: String], let ticket = tab.homeTicket,
+                  payload["ticket"] == ticket.uuidString, let action = payload["action"],
+                  message.frameInfo.request.url?.absoluteString == "about:blank" else { return }
+            if action == "visible" {
+                // WebKit can restore the local page from its back/forward cache.
+                guard webView.url?.absoluteString == "about:blank" else { return }
+                if tab.sessionEntry.kind != .home {
+                    tab.sessionEntry = SessionEntry(kind: .home, value: nil)
+                    tab.visitID = nil
+                    scheduleSessionSave()
+                }
+                return
+            }
+            DispatchQueue.main.async { [weak self, weak tab] in
+                guard let self, let tab, self.selectedTab === tab, tab.homeTicket == ticket,
+                      tab.sessionEntry.kind == .home, tab.isInternalPage,
+                      tab.loadedView?.url?.scheme == "about" else { return }
+                switch action {
+                case "canvas": self.showCanvas()
+                case "recall": self.showRecall()
+                case "spaces": self.spacesMenu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+                case "customize": self.customizeSpace()
+                default: break
+                }
+            }
+        } else if message.name == "novaNavigate", let input = message.body as? String {
             navigate(input, in: tab)
         } else if message.name == "novaCache", let body = message.body as? [String: Any],
                   let query = body["query"] as? String, let type = body["type"] as? String,
@@ -2291,6 +2227,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             }
             menu.addItem(.separator())
             for (title, action) in [
+                ("Customize Space…", #selector(customizeSpace)),
                 ("New Space…", #selector(addSpace)),
                 ("Rename Current Space…", #selector(renameSpace)),
                 ("Delete Current Space…", #selector(removeSpace))
@@ -2315,6 +2252,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             addItem.target = self
             addItem.isEnabled = currentBookmarkURL != nil
             menu.addItem(addItem)
+            let shortcut = NSMenuItem(title: shortcutAction, action: #selector(toggleShortcut), keyEquivalent: "")
+            shortcut.target = self
+            shortcut.isEnabled = shortcutURL != nil
+            menu.addItem(shortcut)
             if !bookmarks.isEmpty {
                 menu.addItem(.separator())
                 for bookmark in bookmarks.reversed() {
@@ -2535,6 +2476,19 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private func saveBookmarks() {
         guard let data = try? JSONEncoder().encode(bookmarks) else { return }
         UserDefaults.standard.set(data, forKey: Self.bookmarksDefaultsKey)
+        let ids = Set(bookmarks.map(\.id))
+        var changed = false
+        for index in flowState.spaces.indices {
+            guard var style = flowState.spaces[index].appearance,
+                  style.shortcuts.contains(where: { !ids.contains($0) }) else { continue }
+            style.shortcuts.removeAll { !ids.contains($0) }
+            flowState.spaces[index].appearance = style
+            changed = true
+        }
+        if changed {
+            refreshDashboards()
+            scheduleSessionSave()
+        }
     }
 
     private func recordHistory(for entry: SessionEntry, title: String) {
@@ -2584,6 +2538,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         recentlyClosedTabs.removeAll()
         history.removeAll()
         saveHistory()
+        if currentStyle.frequent { refreshDashboards() }
         addressField?.recentSearches = []
         if addressPopover?.isShown == true { addressPopover.performClose(nil) }
     }
@@ -2655,7 +2610,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     @objc private func openHome() {
         guard let tab = selectedTab else { return }
         tab.visitID = nil
-        tab.webView.load(URLRequest(url: NovaOS.homeURL))
+        openSessionEntry(SessionEntry(kind: .home, value: nil), in: tab)
     }
 
     @objc private func navigateFromAddressField(_ sender: NSSearchField) {
@@ -2727,7 +2682,6 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         }
         updateTab(tab)
         loadFavicon(for: tab)
-        updateNavigationButtons()
         if tab.id == selectedTabID {
             progressIndicator.doubleValue = 1
             progressIndicator.alphaValue = 1
@@ -2881,17 +2835,16 @@ extension AppDelegate {
     private var activeAccent: NSColor {
         guard UserDefaults.standard.bool(forKey: Velocity.themeKey),
               let color = selectedTab?.lastAccent?.usingColorSpace(.deviceRGB),
-              color.saturationComponent > 0.18, color.alphaComponent > 0.4 else { return .systemIndigo }
+              color.saturationComponent > 0.18, color.alphaComponent > 0.4, selectedTab?.isInternalPage == false else { return SpaceHome.tint(currentStyle.accent) }
         return NSColor(calibratedHue: color.hueComponent, saturation: min(0.8, max(0.46, color.saturationComponent)),
                        brightness: 0.78, alpha: 1)
     }
 
     @objc private func cycleLayout() {
         if focusMode { toggleFocusMode(); return }
-        layoutMode = (layoutMode + 1) % 3
-        UserDefaults.standard.set(layoutMode, forKey: Velocity.layoutKey)
-        applyLayout()
-        if let tab = selectedTab { reveal(tab) }
+        var style = currentStyle
+        style.layout = (layoutMode + 1) % 3
+        applyStyle(style)
     }
 
     private func applyLayout() {
@@ -3216,5 +3169,116 @@ private extension AppDelegate {
         } else { return }
         refreshTabStripOrder()
         if let tab = selectedTab { reveal(tab) }
+    }
+}
+
+private extension AppDelegate {
+    func appearance(for space: FlowSpaceState?) -> SpaceAppearance {
+        space?.appearance ?? SpaceAppearance(layout: UserDefaults.standard.integer(forKey: Velocity.layoutKey)).validated
+    }
+
+    var currentStyle: SpaceAppearance { appearance(for: flowState.activeSpace) }
+
+    func applyStyle(_ value: SpaceAppearance, replacedPhoto: Bool = false) {
+        guard let index = flowState.spaces.firstIndex(where: { $0.id == flowState.activeSpaceID }) else { return }
+        let old = currentStyle
+        let style = value.validated
+        flowState.spaces[index].appearance = style
+        if old.scene == 4 && style.scene != 4, let file = SpaceHome.photoURL(flowState.activeSpaceID) {
+            try? FileManager.default.removeItem(at: file)
+        }
+        if replacedPhoto || old.scene != style.scene { dashboardPhoto = nil }
+        if layoutMode != style.layout {
+            layoutMode = style.layout
+            applyLayout()
+            if let tab = selectedTab { reveal(tab) }
+        }
+        if replacedPhoto || old.scene != style.scene || old.accent != style.accent ||
+            old.frequent != style.frequent || old.shortcuts != style.shortcuts {
+            refreshDashboards()
+        }
+        updateTabStyles()
+        scheduleSessionSave()
+    }
+
+    @objc func customizeSpace() {
+        guard let space = flowState.activeSpace else { return }
+        do {
+            if let style = try SpaceHome.customize(space, style: currentStyle), flowState.activeSpaceID == space.id {
+                applyStyle(style, replacedPhoto: style.scene == 4)
+            }
+        } catch {
+            showFlowAlert("Couldn’t use this photo", detail: error.localizedDescription)
+        }
+    }
+
+    var shortcutURL: URL? {
+        guard let url = currentBookmarkURL, url.user == nil, url.password == nil, url.host != nil else { return nil }
+        return url
+    }
+
+    var shortcutAction: String {
+        if let url = shortcutURL, let saved = bookmarks.first(where: { $0.url == url.absoluteString }),
+           currentStyle.shortcuts.contains(saved.id) { return "Unpin from This Space" }
+        return "Pin to This Space"
+    }
+
+    @objc func toggleShortcut() {
+        guard let url = shortcutURL else { return }
+        var style = currentStyle
+        let existing = bookmarks.first(where: { $0.url == url.absoluteString })
+        if let existing, style.shortcuts.contains(existing.id) {
+            style.shortcuts.removeAll { $0 == existing.id }
+        } else {
+            let ids = Set(bookmarks.map(\.id))
+            style.shortcuts.removeAll { !ids.contains($0) }
+            guard style.shortcuts.count < 6 else {
+                showFlowAlert("Six shortcuts pinned", detail: "Unpin a page first or clear your pins in Customize Space.")
+                return
+            }
+            if existing == nil { toggleCurrentBookmark() }
+            guard let bookmark = existing ?? bookmarks.last, bookmark.url == url.absoluteString else { return }
+            style.shortcuts.append(bookmark.id)
+        }
+        applyStyle(style)
+    }
+
+    func refreshDashboards() {
+        for tab in tabs where tab.hasLoaded && tab.isInternalPage && tab.sessionEntry.kind == .home {
+            if tab.id == selectedTabID || split.contains(tab.id) { refreshDashboard(tab) }
+            else { tab.dashboardStale = true }
+        }
+    }
+
+    func refreshDashboard(_ tab: BrowserTab) {
+        tab.dashboardStale = false
+        guard let ticket = tab.homeTicket, tab.webView.url?.absoluteString == "about:blank",
+              !tab.webView.isLoading else { return loadDashboard(tab) }
+        // Keep unfinished search text local to this tab when switching wallpapers.
+        tab.webView.evaluateJavaScript("document.getElementById('query')?.value") { [weak self, weak tab] value, _ in
+            guard let self, let tab, tab.homeTicket == ticket, tab.isInternalPage,
+                  tab.sessionEntry.kind == .home, self.tabs.contains(where: { $0 === tab }),
+                  tab.loadedView?.isLoading == false else { return }
+            self.loadDashboard(tab, draft: value as? String)
+        }
+    }
+
+    func loadDashboard(_ tab: BrowserTab, draft: String? = nil) {
+        guard let space = flowState.activeSpace else { return }
+        let style = currentStyle
+        let ticket = UUID()
+        tab.homeTicket = ticket
+        tab.dashboardStale = false
+        let pins = style.shortcuts.compactMap { id in
+            bookmarks.first(where: { $0.id == id }).map { SpaceHome.Link(title: $0.title, url: $0.url) }
+        }
+        let recent = style.frequent ? history.compactMap { $0.sessionEntry.kind == .website ? $0.sessionEntry.value : nil } : []
+        if style.scene == 4, dashboardPhoto?.id != space.id, let file = SpaceHome.photoURL(space.id),
+           let bytes = try? Data(contentsOf: file) {
+            dashboardPhoto = (space.id, bytes.base64EncodedString())
+        }
+        let html = SpaceHome.html(space: space.name, style: style, links: SpaceHome.links(pins: pins, history: recent),
+                                  ticket: ticket, photo: style.scene == 4 ? dashboardPhoto?.data : nil, draft: draft)
+        tab.webView.loadHTMLString(html, baseURL: nil)
     }
 }

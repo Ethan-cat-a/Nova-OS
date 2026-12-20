@@ -5,20 +5,32 @@
   <p>
     <img src="https://img.shields.io/badge/macOS-13%2B-5368E8?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 13 or later" />
     <img src="https://img.shields.io/badge/Apple_Silicon-Intel-308E9F?style=for-the-badge" alt="Apple silicon and Intel" />
-    <img src="https://img.shields.io/badge/version-2.3.0-26324B?style=for-the-badge" alt="Version 2.3.0" />
+    <img src="https://img.shields.io/badge/version-2.4.0-26324B?style=for-the-badge" alt="Version 2.4.0" />
   </p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.3.0/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 2.3.0</strong></a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.4.0/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 2.4.0</strong></a>
     &nbsp; · &nbsp;
     <a href="https://nova-os-browse.vercel.app/">Official website</a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v2.3.0">Release notes</a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v2.4.0">Release notes</a>
   </p>
 </div>
 
 ---
 
 **Vaeltrio** is a native macOS browser built with WebKit. Search the web, keep related tabs in Spaces, save a Trail to return to later, and compare two pages side by side.
+
+## Vaeltrio 2.4.0 — Dynamic Spaces
+
+Give your study, work and personal Spaces a different look. Open a new tab and choose **Customize** to pick a landscape or a photo, set an accent and choose a tab layout. Each Space remembers your choices.
+
+![Vaeltrio dashboard with a sunset over the lake, a search field and six shortcuts](docs/Dynamic-Spaces-2.4.jpg)
+
+- Pin up to six pages with **Bookmarks → Pin to This Space**. Frequent sites from shared history are optional.
+- Open **Canvas** and **Recall** from the dashboard. Switch Spaces in the upper-right corner.
+- Press **⇧⌘B** to cycle between horizontal tabs, the sidebar and a compact sidebar.
+
+[Explore Dynamic Spaces](docs/Dynamic-Spaces-2.4.md)
 
 ## Vaeltrio 2.3.0 — Research Canvas
 
@@ -110,7 +122,7 @@ Vaeltrio keeps the existing macOS bundle identifier, and Sparkle feed so current
 
 ## Install
 
-1. Download [Vaeltrio 2.3.0](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.3.0/Vaeltrio-Installer.pkg).
+1. Download [Vaeltrio 2.4.0](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.4.0/Vaeltrio-Installer.pkg).
 2. Open `Vaeltrio-Installer.pkg` and follow the Installer steps.
 3. Find **Vaeltrio** in `/Applications`.
 

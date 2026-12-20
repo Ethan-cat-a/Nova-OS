@@ -125,10 +125,10 @@ if [[ "$SIGN_SPARKLE" == true ]]; then
   cat > "$UPDATES/Vaeltrio $VERSION.html" <<HTML
 <h2>Vaeltrio $VERSION</h2>
 <ul>
-  <li>Collect excerpts and notes in Research Canvas (⇧⌘Y). Export Markdown or review what to share with Caelvyr.</li>
-  <li>Find recent sites with History → Recall. Try “black holes last Tuesday”.</li>
-  <li>Resume Split View in each Space. Compare two sources with Caelvyr through ⌘K.</li>
-  <li>Preview Smart Tab Groups (⇧⌘U) or hide extra controls with Focus Mode (⇧⌘F).</li>
+  <li>Give each Space its own wallpaper, accent and tab layout with Customize on a new tab.</li>
+  <li>Pin up to six shortcuts per Space from Bookmarks or ⌘K. Frequent sites from shared history are optional.</li>
+  <li>Open Research Canvas and Recall directly from the local dashboard.</li>
+  <li>Tab reordering and address suggestions do less work in large Spaces and bookmark collections.</li>
 </ul>
 HTML
 

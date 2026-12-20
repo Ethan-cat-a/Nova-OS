@@ -25,12 +25,31 @@ struct FlowSplit: Codable, Equatable {
     let fraction: Double
 }
 
+struct SpaceAppearance: Codable, Equatable {
+    var scene = 0
+    var accent = 0
+    var layout = 0
+    var frequent = false
+    var shortcuts: [UUID] = []
+
+    var validated: Self {
+        var result = self
+        if !(0...4).contains(scene) { result.scene = 0 }
+        if !(0...5).contains(accent) { result.accent = 0 }
+        if !(0...2).contains(layout) { result.layout = 0 }
+        var seen = Set<UUID>()
+        result.shortcuts = Array(shortcuts.filter { seen.insert($0).inserted }.prefix(6))
+        return result
+    }
+}
+
 struct FlowSpaceState: Codable, Equatable {
     var id: UUID
     var name: String
     var tabs: [FlowTabState]
     var selectedTabID: UUID?
     var split: FlowSplit?
+    var appearance: SpaceAppearance?
 
     init(id: UUID = UUID(), name: String, tabs: [FlowTabState] = [FlowTabState()], selectedTabID: UUID? = nil) {
         self.id = id
@@ -60,6 +79,7 @@ struct FlowState: Codable, Equatable {
         var seenSpaceIDs: Set<UUID> = []
         for original in spaces.prefix(8) {
             var space = original
+            space.appearance = space.appearance?.validated
             if !seenSpaceIDs.insert(space.id).inserted { space.id = UUID() }
             let cleanedName = String(space.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(32))
             space.name = cleanedName.isEmpty ? "My Space" : cleanedName
@@ -287,13 +307,16 @@ enum FlowOrder {
 enum FlowOmniRank {
     /// Deterministic local ranking; does not call the network or expose browsing history.
     static func score(title: String, detail: String, query: String) -> Int {
-        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        score(title: title, detail: detail, foldedQuery: query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+    }
+
+    static func score(title: String, detail: String, foldedQuery needle: String) -> Int {
         guard !needle.isEmpty else { return 1 }
         let name = title.lowercased()
-        let secondary = detail.lowercased()
         if name == needle { return 120 }
         if name.hasPrefix(needle) { return 90 }
         if name.contains(needle) { return 60 }
+        let secondary = detail.lowercased()
         if secondary.hasPrefix(needle) { return 50 }
         if secondary.contains(needle) { return 25 }
         return 0
