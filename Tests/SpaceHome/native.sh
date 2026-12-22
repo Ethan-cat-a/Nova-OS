@@ -36,6 +36,12 @@ extension AppDelegate {
         continuity.activate(flowState.activeSpaceID)
         configureMenu()
         createWindow()
+        let originalSize = window.frame
+        window.setContentSize(window.minSize)
+        window.contentView?.layoutSubtreeIfNeeded()
+        precondition(addressField.bounds.width > 120 && !phoneButton.isHiddenOrHasHiddenAncestor)
+        print("PASS minimum window toolbar, address width",addressField.bounds.width)
+        window.setFrame(originalSize, display:false)
         let first = flowState.activeSpaceID
         let next = FlowSpaceState(name: "Study")
         flowState.spaces.append(next)
@@ -151,6 +157,60 @@ extension AppDelegate {
         precondition(selectedTabID == existing && tabs.count == count)
         try continuity.clear()
         print("PASS preview promotion, independent checkpoint recovery, original split preserved, resume reuses existing tab")
+        let selected = selectedTab!
+        let activeID = flowState.activeSpaceID
+        let start = Date()
+        let due = start.addingTimeInterval(300)
+        let closedCount = recentlyClosedTabs.count
+        saveScheduledTabs = { _ in false }
+        precondition(!scheduleTab(selected, until: due))
+        precondition(selectedTab === selected && flowState.activeSpace?.snoozed == nil)
+        let store = URL(fileURLWithPath:CommandLine.arguments[1]).appendingPathComponent("snooze.json")
+        let suite = UUID().uuidString
+        let preferences = UserDefaults(suiteName:suite)!
+        defer { preferences.removePersistentDomain(forName:suite) }
+        saveScheduledTabs = { FlowStore.save($0, to:preferences, fileURL:store) }
+        precondition(scheduleTab(selected, until: due))
+        precondition(!tabs.contains(where: { $0.id == existing }) && recentlyClosedTabs.count == closedCount)
+        precondition(wakeTimer?.isValid == true)
+        precondition(FlowStore.load(from:preferences,fileURL:store)?.activeSpace?.snoozed?.first?.tab.id == existing)
+        selectTab(home)
+        for _ in 0..<120 {
+            if !home.webView.isLoading, (try? await home.webView.evaluateJavaScript("document.getElementById('count')?.textContent")) as? String == "1" { break }
+            try await Task.sleep(nanoseconds:25_000_000)
+        }
+        _ = try await home.webView.evaluateJavaScript("document.getElementById('snoozed').click()")
+        for _ in 0..<50 {
+            if DashboardTest.actions.last == "snoozed" { break }
+            try await Task.sleep(nanoseconds:20_000_000)
+        }
+        precondition(DashboardTest.actions.last == "snoozed")
+        print("PASS dashboard snoozed count and native menu action")
+        changeScheduledTab(existing, until: due.addingTimeInterval(60))
+        wakeDueTabs(now: due)
+        precondition(flowState.activeSpace?.snoozed?.count == 1)
+        switchToSpace(next.id)
+        let kept = selectedTab
+        wakeDueTabs(now:due.addingTimeInterval(61))
+        precondition(selectedTab === kept && flowState.activeSpaceID == next.id && wakeTimer == nil)
+        switchToSpace(activeID)
+        let back = tabs.first(where: { $0.id == existing })!
+        precondition(back.loadedView == nil && back.sessionEntry.value == link.absoluteString)
+        let visible = selectedTab
+        precondition(scheduleTab(back, until: Date().addingTimeInterval(0.8)))
+        for _ in 0..<120 {
+            if wakeTimer == nil { break }
+            try await Task.sleep(nanoseconds:25_000_000)
+        }
+        precondition(wakeTimer == nil && selectedTab === visible && tabs.contains(where: { $0.id == existing }))
+        let returned = tabs.first(where: { $0.id == existing })!
+        precondition(scheduleTab(returned, until: due))
+        wakeDueTabs(only: existing)
+        precondition(selectedTabID == existing && flowState.activeSpace?.snoozed == nil)
+        precondition(scheduleTab(selectedTab!, until: due))
+        changeScheduledTab(existing, until:nil)
+        precondition(flowState.activeSpace?.snoozed == nil && wakeTimer == nil)
+        print("PASS failed write leaves tab open, scheduled save, inactive Space, actual timer, focus, wake now and removal")
     }
 }
 @main @MainActor struct DashboardTest {

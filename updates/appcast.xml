@@ -6,19 +6,19 @@
     <description>Updates for Vaeltrio for Mac</description>
     <language>en</language>
     <item>
-      <title>Vaeltrio 2.5.0</title>
-      <pubDate>Sun, 20 Dec 2026 18:07:29 +0800</pubDate>
-      <sparkle:version>28</sparkle:version>
-      <sparkle:shortVersionString>2.5.0</sparkle:shortVersionString>
+      <title>Vaeltrio 2.6.0</title>
+      <pubDate>Tue, 22 Dec 2026 13:33:56 +0800</pubDate>
+      <sparkle:version>29</sparkle:version>
+      <sparkle:shortVersionString>2.6.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h2>Vaeltrio 2.5.0</h2>
+      <description><![CDATA[<h2>Vaeltrio 2.6.0</h2>
 <ul>
-  <li>Continue reading from a new tab, or return to your saved position when a Space reopens.</li>
-  <li>Option-click a link to preview it. Open the page in a new tab or beside the original in Split View.</li>
-  <li>Use Spaces → Space Time Machine to recover tabs, groups and layouts in a new Space.</li>
-  <li>Manage local progress and checkpoints from the History menu.</li>
+  <li>Right-click a tab to snooze it. Wake or reschedule it from the dashboard.</li>
+  <li>Use Send to Phone to show a local QR code for a link or a supported YouTube timestamp.</li>
+  <li>Customize the clock, shortcuts and reading card in each Space.</li>
+  <li>Try the rounded toolbar, darker search field and shortcut icons from visited sites.</li>
 </ul>]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.5.0/Vaeltrio-2.5.0-build28.zip" length="3904254" type="application/octet-stream" sparkle:edSignature="LEnRcBMPNGTwESmdasI9vTcYlFIsh3vSIy4cQf/s/tGTmF8NqJrAXvaPBW7sqgOo25Kj9VFU5ZS1LI1EselaAQ==" />
+      <enclosure url="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.6.0/Vaeltrio-2.6.0-build29.zip" length="3996884" type="application/octet-stream" sparkle:edSignature="Yvp/FHyofeqbdyjuSXbp2p/+8Z84LZO5jSqVprKB+9sblsORbfaTuzeWrRjN8YksKnf/DeEpT6ecNGUel9CuDw==" />
     </item>
   </channel>
 </rss>

@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 import Sparkle
 import WebKit
 
@@ -174,7 +175,16 @@ private final class FrostTabStackView: NSStackView {
         return onTabDrop?(source, target) ?? false
     }
     var isActiveTab = false {
-        didSet { if oldValue != isActiveTab { needsDisplay = true } }
+        didSet {
+            guard oldValue != isActiveTab else { return }
+            if window?.isVisible == true && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+                let transition = CATransition()
+                transition.type = .fade
+                transition.duration = 0.14
+                layer?.add(transition, forKey: "selection")
+            }
+            needsDisplay = true
+        }
     }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -184,7 +194,7 @@ private final class FrostTabStackView: NSStackView {
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
-        let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 9, yRadius: 9)
+        let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 12, yRadius: 12)
         if isActiveTab {
             NSGradient(starting: accent.withAlphaComponent(0.24),
                        ending: accent.withAlphaComponent(0.07))?.draw(in: shape, angle: 12)
@@ -323,6 +333,12 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var addressSurface: NSView!
     private let velocityPanel = VelocityPanel()
     private var sleepTimer: Timer?
+    private var wakeTimer: Timer?
+    private var phoneButton: NSButton!
+    private let shortcutIcons = NSCache<NSString, NSString>()
+    private var saveScheduledTabs: (FlowState) -> Bool = {
+        FlowStore.save($0, fileURL: FlowStore.applicationSupportURL)
+    }
     private var dashboardPhoto: (id: UUID, data: String)?
     private var layoutMode = UserDefaults.standard.integer(forKey: Velocity.layoutKey)
     private var lastPreload = Date.distantPast
@@ -421,7 +437,13 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         refreshProtection()
         split.didResize = { [weak self] in self?.scheduleSessionSave() }
         continuity.directory = ContinuityStore.location
+        shortcutIcons.countLimit = 128
         restoreSession()
+        wakeDueTabs()
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(checkWakeTimes(_:)),
+                                                         name: NSWorkspace.didWakeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(checkWakeTimes(_:)),
+                                               name: .NSSystemClockDidChange, object: nil)
         desktopBridge.page = { [weak self] in self?.selectedTab?.loadedView }
         desktopBridge.start()
         agentReady = true
@@ -462,6 +484,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        wakeTimer?.invalidate()
         canvas?.end()
         saveSession()
         continuity.flush()
@@ -531,13 +554,19 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         chrome.blendingMode = .withinWindow
         chrome.state = .followsWindowActiveState
         chrome.translatesAutoresizingMaskIntoConstraints = false
+        chrome.wantsLayer = true
+        chrome.layer?.cornerRadius = 20
+        chrome.layer?.cornerCurve = .continuous
+        chrome.layer?.masksToBounds = true
+        chrome.layer?.borderWidth = 0.75
+        chrome.layer?.borderColor = NSColor.secondaryLabelColor.withAlphaComponent(0.20).cgColor
         chrome.addSubview(navigationBar)
         NSLayoutConstraint.activate([
             navigationBar.leadingAnchor.constraint(equalTo: chrome.leadingAnchor),
             navigationBar.trailingAnchor.constraint(equalTo: chrome.trailingAnchor),
             navigationBar.topAnchor.constraint(equalTo: chrome.topAnchor),
             navigationBar.bottomAnchor.constraint(equalTo: chrome.bottomAnchor),
-            navigationBar.heightAnchor.constraint(equalToConstant: 54)
+            navigationBar.heightAnchor.constraint(equalToConstant: 48)
         ])
 
         progressIndicator = NSProgressIndicator()
@@ -564,19 +593,19 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         container.addSubview(progressIndicator)
         window.contentView = container
         NSLayoutConstraint.activate([
-            chrome.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            chrome.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            chrome.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 9),
+            chrome.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -9),
             tabStrip.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             assistantWidth,
-            assistant.topAnchor.constraint(equalTo: chrome.bottomAnchor),
+            assistant.topAnchor.constraint(equalTo: chrome.bottomAnchor, constant: 7),
             assistant.bottomAnchor.constraint(equalTo: container.bottomAnchor),
             assistant.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             contentHost.trailingAnchor.constraint(equalTo: assistant.leadingAnchor),
-            contentHost.topAnchor.constraint(equalTo: chrome.bottomAnchor),
+            contentHost.topAnchor.constraint(equalTo: chrome.bottomAnchor, constant: 7),
             contentHost.bottomAnchor.constraint(equalTo: container.bottomAnchor),
             progressIndicator.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             progressIndicator.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            progressIndicator.topAnchor.constraint(equalTo: chrome.bottomAnchor),
+            progressIndicator.topAnchor.constraint(equalTo: chrome.bottomAnchor, constant: 7),
             progressIndicator.heightAnchor.constraint(equalToConstant: 2)
         ])
 
@@ -590,7 +619,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             tabBar.heightAnchor.constraint(equalTo: tabScrollView.contentView.heightAnchor)
         ]
         vertical = [
-            chrome.topAnchor.constraint(equalTo: container.topAnchor),
+            chrome.topAnchor.constraint(equalTo: container.topAnchor, constant: 6),
             tabStrip.topAnchor.constraint(equalTo: chrome.bottomAnchor),
             tabStrip.bottomAnchor.constraint(equalTo: container.bottomAnchor),
             sidebarWidth,
@@ -598,7 +627,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             tabBar.widthAnchor.constraint(equalTo: tabScrollView.contentView.widthAnchor)
         ]
         focusConstraints = [
-            chrome.topAnchor.constraint(equalTo:container.topAnchor),
+            chrome.topAnchor.constraint(equalTo:container.topAnchor, constant: 6),
             contentHost.leadingAnchor.constraint(equalTo:container.leadingAnchor),
             tabStrip.topAnchor.constraint(equalTo:container.topAnchor),
             tabStrip.trailingAnchor.constraint(equalTo:container.trailingAnchor),
@@ -647,12 +676,17 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         addressContainer.layer?.masksToBounds = true
         addressContainer.addSubview(addressField)
         protectionButton = makeSymbolButton("shield", tooltip: "Ad and tracker blocking", action: #selector(showProtection))
+        phoneButton = makeSymbolButton("qrcode", tooltip: "Send to Phone", action: #selector(sendToPhone))
+        phoneButton.isEnabled = false
+        addressContainer.addSubview(phoneButton)
         addressContainer.addSubview(protectionButton)
         addressContainer.addSubview(bookmarkButton)
         NSLayoutConstraint.activate([
             addressContainer.heightAnchor.constraint(equalToConstant: 34),
             addressField.leadingAnchor.constraint(equalTo: addressContainer.leadingAnchor, constant: 8),
-            addressField.trailingAnchor.constraint(equalTo: protectionButton.leadingAnchor, constant: -4),
+            addressField.trailingAnchor.constraint(equalTo: phoneButton.leadingAnchor, constant: -4),
+            phoneButton.trailingAnchor.constraint(equalTo: protectionButton.leadingAnchor),
+            phoneButton.centerYAnchor.constraint(equalTo: addressContainer.centerYAnchor),
             protectionButton.trailingAnchor.constraint(equalTo: bookmarkButton.leadingAnchor),
             protectionButton.centerYAnchor.constraint(equalTo: addressContainer.centerYAnchor),
             addressField.centerYAnchor.constraint(equalTo: addressContainer.centerYAnchor),
@@ -678,8 +712,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         bar.orientation = .horizontal
         bar.alignment = .centerY
         bar.distribution = .fill
-        bar.spacing = 8
-        bar.edgeInsets = NSEdgeInsets(top: 9, left: 14, bottom: 9, right: 14)
+        bar.spacing = 6
+        bar.edgeInsets = NSEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
         addressContainer.setContentHuggingPriority(.defaultLow, for: .horizontal)
         addressContainer.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         return bar
@@ -1185,6 +1219,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         let menu = NSMenu(title: "Tab")
         for (title, action) in [
             ("Pin Tab", #selector(togglePinFromMenu(_:))),
+            ("Snooze Tab…", #selector(snoozeFromMenu(_:))),
             ("Add to Research Canvas", #selector(addResearchTab(_:))),
             ("Open in Split View", #selector(splitWithTab(_:))),
             ("Move Left", #selector(moveTabLeft(_:))),
@@ -1359,6 +1394,15 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                     self.loadSearch(query, in: tab)
                 }
             }
+        }
+        if let tab = selectedTab, tab.sessionEntry.kind != .home {
+            offer("Snooze Tab", "Bring this page back later in the same Space", "moon.zzz", bonus: 33) { [weak self] in self?.snoozeCurrentTab() }
+        }
+        if currentBookmarkURL != nil {
+            offer("Send to Phone", "Scan a QR code to open this link on a phone", "qrcode", bonus: 36) { [weak self] in self?.sendToPhone() }
+        }
+        if let queue = flowState.activeSpace?.snoozed, !queue.isEmpty {
+            offer("Snoozed Tabs", "Wake or reschedule tabs in this Space", "clock", bonus: 35) { [weak self] in self?.showSnoozedTabs() }
         }
         offer("Space Time Machine", "Preview a checkpoint and recover tabs in a new Space", "clock.arrow.circlepath", bonus: 38) { [weak self] in self?.showTimeMachine() }
         if continuityEnabled {
@@ -1679,6 +1723,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         }
         sizeTab(tab)
         itemView.registerForDraggedTypes([FlowDraggableTabButton.tabPasteboardType])
+        itemView.wantsLayer = true
         itemView.onTabDrop = { [weak self] movingID, targetID in
             self?.moveTab(from: movingID, to: targetID) ?? false
         }
@@ -1844,6 +1889,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         addressSurface.layer?.borderColor = accent.withAlphaComponent(0.45).cgColor
         addressSurface.layer?.borderWidth = 1
         layoutButton.contentTintColor = accent
+        phoneButton?.contentTintColor = accent
+        if isCurrentPageBookmarked { bookmarkButton?.contentTintColor = accent }
         for tab in tabs {
             let selected = tab.id == selectedTabID
             if selected { tab.itemView.accent = accent }
@@ -1935,6 +1982,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                 case "recall": self.showRecall()
                 case "spaces": self.spacesMenu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
                 case "customize": self.customizeSpace()
+                case "snoozed": self.showSnoozedTabs()
                 case "resume":
                     if let mark = tab.homeReading { self.resumeReading(mark) }
                 default: break
@@ -2121,6 +2169,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
         let fileMenuItem = NSMenuItem(title: "File", action: nil, keyEquivalent: "")
         let fileMenu = NSMenu(title: "File")
+        fileMenu.addItem(withTitle: "Send to Phone…", action: #selector(sendToPhone), keyEquivalent: "").target = self
+        fileMenu.addItem(withTitle: "Snooze Tab…", action: #selector(snoozeCurrentTab), keyEquivalent: "").target = self
+        fileMenu.addItem(.separator())
         for item in essentialsCommands {
             fileMenu.addItem(withTitle: item.title + "…", action: item.action, keyEquivalent: "").target = self
         }
@@ -2274,6 +2325,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             }
             menu.addItem(.separator())
             for (title, action) in [
+                ("Snoozed Tabs…", #selector(showSnoozedTabs)),
                 ("Space Time Machine…", #selector(showTimeMachine)),
                 ("Save Checkpoint", #selector(saveCheckpoint)),
                 ("Save Current Space as Trail…", #selector(saveCurrentSpaceAsTrail)),
@@ -2452,15 +2504,14 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     private func updateBookmarkButton() {
         let url = currentBookmarkURL
+        phoneButton?.isEnabled = url.map(PhoneLink.allowed) == true
         bookmarkButton?.isEnabled = url != nil
         bookmarkButton?.image = NSImage(
             systemSymbolName: isCurrentPageBookmarked ? "star.fill" : "star",
             accessibilityDescription: isCurrentPageBookmarked ? "Remove bookmark" : "Bookmark this page"
         )
         bookmarkButton?.toolTip = isCurrentPageBookmarked ? "Remove bookmark" : "Bookmark this page"
-        bookmarkButton?.contentTintColor = isCurrentPageBookmarked
-            ? NSColor(srgbRed: 0.93, green: 0.79, blue: 1, alpha: 1)
-            : NSColor(srgbRed: 0.75, green: 0.78, blue: 0.96, alpha: 1)
+        bookmarkButton?.contentTintColor = isCurrentPageBookmarked ? activeAccent : .secondaryLabelColor
     }
 
     @objc private func toggleCurrentBookmark() {
@@ -2584,6 +2635,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         recentlyClosedBySpace.removeAll()
         recentlyClosedTabs.removeAll()
         history.removeAll()
+        shortcutIcons.removeAllObjects()
         saveHistory()
         refreshDashboards()
         addressField?.recentSearches = []
@@ -2613,16 +2665,16 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         closeTab(id: selectedTabID?.uuidString)
     }
 
-    private func closeTab(id: String?) {
+    private func closeTab(id: String?, snoozing: Bool = false) {
         guard let tab = tab(id: id), let index = tabs.firstIndex(where: { $0.id == tab.id }) else { return }
-        if continuityEnabled && tab.sessionEntry.kind != .home {
+        if !snoozing && continuityEnabled && tab.sessionEntry.kind != .home {
             snapshotCurrentSpace()
             captureCheckpoint(.close)
         }
         let wasSelected = tab.id == selectedTabID
         let survivor = split.other(tab.id)
         if survivor != nil { split.close() }
-        if tab.sessionEntry.kind != .home {
+        if !snoozing && tab.sessionEntry.kind != .home {
             let state = tab.sleepState ?? (tab.sessionEntry.kind == .website && tab.loadedView?.isLoading == false
                 && tab.loadedView?.url?.absoluteString == tab.sessionEntry.value ? tab.loadedView?.interactionState : nil)
             recentlyClosedTabs.insert(ClosedTab(entry: tab.sessionEntry, state: state, pinned: tab.isPinned, visitID: tab.visitID), at: 0)
@@ -2639,6 +2691,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         else if let survivor, let other = tabs.first(where: { $0.id == survivor }) { selectTab(other) }
         else if wasSelected { selectTab(tabs[min(index, tabs.count - 1)]) }
         scheduleSessionSave()
+        if !snoozing && flowState.activeSpace?.snoozed != nil { wakeDueTabs() }
     }
 
     @objc private func goBack() {
@@ -2784,6 +2837,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                           self.tabs.contains(where: { $0 === tab }),
                           tab.faviconRequestID == requestID else { return }
                     tab.button.image = icon
+                    if let host = pageURL.host?.lowercased(), let data = SpaceHome.iconPNG(icon) {
+                        self.shortcutIcons.setObject(data as NSString, forKey: host as NSString)
+                    }
                 } catch {
                     guard let self, let tab,
                           self.tabs.contains(where: { $0 === tab }),
@@ -3260,7 +3316,8 @@ private extension AppDelegate {
             if let tab = selectedTab { reveal(tab) }
         }
         if replacedPhoto || old.scene != style.scene || old.accent != style.accent ||
-            old.frequent != style.frequent || old.shortcuts != style.shortcuts {
+            old.frequent != style.frequent || old.shortcuts != style.shortcuts ||
+            old.hideClock != style.hideClock || old.hideShortcuts != style.hideShortcuts || old.hideProgress != style.hideProgress {
             refreshDashboards()
         }
         updateTabStyles()
@@ -3345,8 +3402,15 @@ private extension AppDelegate {
         }
         tab.homeReading = currentReading
         let resume = tab.homeReading.map { SpaceHome.Resume(title: $0.title, detail: $0.detail, fraction: $0.fraction) }
-        let html = SpaceHome.html(space: space.name, style: style, links: SpaceHome.links(pins: pins, history: recent),
-                                  ticket: ticket, photo: style.scene == 4 ? dashboardPhoto?.data : nil, draft: draft, resume: resume)
+        let links = SpaceHome.links(pins: pins, history: recent)
+        var icons: [String:String] = [:]
+        for link in links {
+            guard let host = URL(string: link.url)?.host?.lowercased(),
+                  let data = shortcutIcons.object(forKey: host as NSString) else { continue }
+            icons[host] = data as String
+        }
+        let html = SpaceHome.html(space: space.name, style: style, links: links,
+                                  ticket: ticket, photo: style.scene == 4 ? dashboardPhoto?.data : nil, draft: draft, resume: resume, snoozed: space.snoozed?.count ?? 0, icons: icons)
         tab.webView.loadHTMLString(html, baseURL: nil)
     }
 }
@@ -3439,5 +3503,190 @@ private extension AppDelegate {
         flowState.spaces.append(copy)
         switchToSpace(copy.id)
         if flowState.activeSpaceID != copy.id { flowState.spaces.removeAll { $0.id == copy.id } }
+    }
+}
+
+private extension AppDelegate {
+    @objc func sendToPhone() {
+        guard let tab = selectedTab, let view = tab.loadedView, let url = currentBookmarkURL, PhoneLink.allowed(url) else {
+            return showFlowAlert("Choose a web page", detail: "Use a regular web address without login credentials or private access parameters.")
+        }
+        func present(_ time: Double?) {
+            let panel = PhonePanel(url: url, seconds: time)
+            withExtendedLifetime(panel) { panel.show() }
+        }
+        guard PhoneLink.supportsTime(url) else { return present(nil) }
+        let script = """
+        (() => {
+          const v = document.querySelector('video');
+          return v && Number.isFinite(v.duration) && !document.querySelector('.ad-showing') ? v.currentTime : 0;
+        })()
+        """
+        view.evaluateJavaScript(script, in: nil, in: .defaultClient) { [weak self, weak view, weak tab] result in
+            guard let self, let view, let tab, self.selectedTab === tab, tab.loadedView === view, view.url == url else { return }
+            present((try? result.get()) as? Double)
+        }
+    }
+
+    @objc func snoozeCurrentTab() {
+        if let tab = selectedTab { askToSnooze(tab) }
+    }
+
+    @objc func snoozeFromMenu(_ item: NSMenuItem) {
+        if let tab = tab(id: item.representedObject as? String) { askToSnooze(tab) }
+    }
+
+    func askToSnooze(_ tab: BrowserTab) {
+        guard tab.sessionEntry.kind != .home, let value = tab.sessionEntry.value else {
+            return showFlowAlert("Choose a page to snooze", detail: "Open a website or search first.")
+        }
+        guard (flowState.activeSpace?.snoozed?.count ?? 0) < SnoozedTab.limit else {
+            return showFlowAlert("Snoozed tab limit", detail: "Wake or remove a tab in Spaces → Snoozed Tabs first.")
+        }
+        let picker = SnoozePicker()
+        let title = tab.loadedView?.title ?? tab.sleepingTitle ?? value
+        guard let date = withExtendedLifetime(picker, { picker.choose(title) }),
+              tabs.contains(where: { $0 === tab }), tab.sessionEntry.value == value else { return }
+        if !scheduleTab(tab, until: date) {
+            showFlowAlert("Tab kept open", detail: "Choose a future time and a regular website or search. Check free disk space if the problem continues.")
+        }
+    }
+
+    @discardableResult
+    func scheduleTab(_ tab: BrowserTab, until date: Date) -> Bool {
+        guard tabs.contains(where: { $0 === tab }),
+              let index = flowState.spaces.firstIndex(where: { $0.id == flowState.activeSpaceID }) else { return false }
+        snapshotCurrentSpace()
+        var next = flowState
+        guard next.spaces[index].snooze(tab.id, until: date, now: Date()), saveScheduledTabs(next) else { return false }
+        flowState = next
+        closeTab(id: tab.id.uuidString, snoozing: true)
+        snapshotCurrentSpace()
+        scheduleWakeTimer()
+        refreshDashboards()
+        return true
+    }
+
+    func scheduleWakeTimer(retry: Bool = false) {
+        wakeTimer?.invalidate()
+        wakeTimer = nil
+        let earliest = flowState.spaces.compactMap { space -> Date? in
+            guard space.tabs.count < 40 else { return nil }
+            return space.snoozed?.first?.wake
+        }.min()
+        guard let earliest else { return }
+        let timer = Timer(fireAt: max(earliest, Date().addingTimeInterval(retry ? 60 : 0.25)), interval: 0,
+                          target: self, selector: #selector(checkWakeTimes(_:)), userInfo: nil, repeats: false)
+        timer.tolerance = 1
+        RunLoop.main.add(timer, forMode: .default)
+        wakeTimer = timer
+    }
+
+    @objc func checkWakeTimes(_ event: Any) { wakeDueTabs() }
+
+    func wakeDueTabs(now: Date = Date(), only id: UUID? = nil) {
+        guard !tabs.isEmpty else { return }
+        if !flowState.spaces.contains(where: { $0.snoozed != nil }) { return scheduleWakeTimer() }
+        snapshotCurrentSpace()
+        var next = flowState
+        var active = [FlowTabState]()
+        var changed = false
+        for index in next.spaces.indices {
+            let current = next.spaces[index].id == next.activeSpaceID
+            if !current && id != nil { continue }
+            let restored = next.spaces[index].wakeSnoozed(at: now, only: id)
+            if !restored.isEmpty { changed = true }
+            if current { active = restored }
+        }
+        guard changed else {
+            scheduleWakeTimer()
+            if id != nil && tabs.count >= 40 {
+                showFlowAlert("Space is full", detail: "The tab stays scheduled until there’s room. Close a tab to free a slot.")
+            }
+            return
+        }
+        guard saveScheduledTabs(next) else {
+            scheduleWakeTimer(retry: true)
+            if id != nil { showFlowAlert("Couldn’t wake this tab", detail: "The tab is still scheduled. Check available disk space.") }
+            return
+        }
+        flowState = next
+        for saved in active {
+            let entry = SessionEntry(kind: SessionEntry.Kind(rawValue: saved.kind) ?? .home, value: saved.value)
+            let tab = createTab(entry: entry, select: false, loadImmediately: false, id: saved.id, pinned: saved.pinned)
+            tab.group = saved.group
+            tab.resumeAddress = saved.kind == "website" ? saved.value : nil
+            tab.button.title = saved.title.isEmpty ? saved.value ?? "Returned tab" : saved.title
+            updateTab(tab, refreshStyles: false)
+            if id == tab.id { selectTab(tab) }
+        }
+        scheduleWakeTimer()
+        if !active.isEmpty {
+            clearSingletonGroups()
+            updateTabStyles()
+            refreshDashboards()
+        }
+    }
+
+    @objc func showSnoozedTabs() {
+        guard let queue = flowState.activeSpace?.snoozed, !queue.isEmpty else {
+            return showFlowAlert("No snoozed tabs here", detail: "Right-click a website tab and choose Snooze Tab to bring it back later.")
+        }
+        let menu = NSMenu(title: "Snoozed Tabs")
+        let heading = NSMenuItem(title: "Snoozed in " + (flowState.activeSpace?.name ?? "this Space"), action: nil, keyEquivalent: "")
+        heading.isEnabled = false
+        menu.addItem(heading)
+        menu.addItem(.separator())
+        let formatter = DateFormatter()
+        formatter.doesRelativeDateFormatting = true
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        for row in queue {
+            let title = row.tab.title.isEmpty || row.tab.title == "📌" ? row.tab.value ?? "Tab" : row.tab.title
+            let time = row.wake <= Date() ? "Waiting for room" : formatter.string(from: row.wake)
+            let item = NSMenuItem(title: "\(String(title.prefix(42)))   ·   \(time)", action: nil, keyEquivalent: "")
+            item.toolTip = row.tab.value
+            let actions = NSMenu()
+            for (label, selector) in [("Wake Now", #selector(wakeOne(_:))),
+                                      ("Change Time…", #selector(rescheduleOne(_:))),
+                                      ("Remove from Snoozed Tabs", #selector(removeOne(_:)))] {
+                let command = actions.addItem(withTitle: label, action: selector, keyEquivalent: "")
+                command.target = self
+                command.representedObject = row.tab.id
+            }
+            item.submenu = actions
+            menu.addItem(item)
+        }
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    }
+
+    @objc func wakeOne(_ sender: NSMenuItem) {
+        if let id = sender.representedObject as? UUID { wakeDueTabs(only: id) }
+    }
+
+    @objc func rescheduleOne(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? UUID,
+              let row = flowState.activeSpace?.snoozed?.first(where: { $0.tab.id == id }) else { return }
+        let picker = SnoozePicker()
+        guard let date = withExtendedLifetime(picker, { picker.choose(row.tab.title, current: row.wake) }) else { return }
+        guard date > Date() else { return showFlowAlert("Choose a future time", detail: "The original wake time hasn’t changed.") }
+        changeScheduledTab(id, until: date)
+    }
+
+    @objc func removeOne(_ sender: NSMenuItem) {
+        if let id = sender.representedObject as? UUID { changeScheduledTab(id, until: nil) }
+    }
+
+    func changeScheduledTab(_ id: UUID, until date: Date?) {
+        snapshotCurrentSpace()
+        guard let index = flowState.spaces.firstIndex(where: { $0.id == flowState.activeSpaceID }),
+              var queue = flowState.spaces[index].snoozed, let i = queue.firstIndex(where: { $0.tab.id == id }) else { return }
+        if let date { queue[i].wake = date } else { queue.remove(at: i) }
+        var next = flowState
+        next.spaces[index].snoozed = queue.isEmpty ? nil : queue.sorted { $0.wake < $1.wake }
+        guard saveScheduledTabs(next) else { return showFlowAlert("Schedule unchanged", detail: "Check available disk space.") }
+        flowState = next
+        scheduleWakeTimer()
+        refreshDashboards()
     }
 }

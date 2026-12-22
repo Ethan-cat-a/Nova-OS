@@ -125,10 +125,10 @@ if [[ "$SIGN_SPARKLE" == true ]]; then
   cat > "$UPDATES/Vaeltrio $VERSION.html" <<HTML
 <h2>Vaeltrio $VERSION</h2>
 <ul>
-  <li>Continue reading from a new tab, or return to your saved position when a Space reopens.</li>
-  <li>Option-click a link to preview it. Open the page in a new tab or beside the original in Split View.</li>
-  <li>Use Spaces → Space Time Machine to recover tabs, groups and layouts in a new Space.</li>
-  <li>Manage local progress and checkpoints from the History menu.</li>
+  <li>Right-click a tab to snooze it. Wake or reschedule it from the dashboard.</li>
+  <li>Use Send to Phone to show a local QR code for a link or a supported YouTube timestamp.</li>
+  <li>Customize the clock, shortcuts and reading card in each Space.</li>
+  <li>Try the rounded toolbar, darker search field and shortcut icons from visited sites.</li>
 </ul>
 HTML
 

@@ -31,6 +31,9 @@ struct SpaceAppearance: Codable, Equatable {
     var layout = 0
     var frequent = false
     var shortcuts: [UUID] = []
+    var hideClock: Bool?
+    var hideShortcuts: Bool?
+    var hideProgress: Bool?
 
     var validated: Self {
         var result = self
@@ -50,6 +53,7 @@ struct FlowSpaceState: Codable, Equatable {
     var selectedTabID: UUID?
     var split: FlowSplit?
     var appearance: SpaceAppearance?
+    var snoozed: [SnoozedTab]?
 
     init(id: UUID = UUID(), name: String, tabs: [FlowTabState] = [FlowTabState()], selectedTabID: UUID? = nil) {
         self.id = id
@@ -109,6 +113,12 @@ struct FlowState: Codable, Equatable {
             }
             if validated.isEmpty { validated = [FlowTabState()] }
             space.tabs = FlowOrder.pinnedFirst(validated)
+            var occupied = Set(validated.map(\.id))
+            let queue = (space.snoozed ?? []).prefix(SnoozedTab.limit).compactMap { row -> SnoozedTab? in
+                guard let safe = row.validated, occupied.insert(safe.tab.id).inserted else { return nil }
+                return safe
+            }.sorted { $0.wake < $1.wake }
+            space.snoozed = queue.isEmpty ? nil : queue
             if !space.tabs.contains(where: { $0.id == space.selectedTabID }) {
                 space.selectedTabID = space.tabs.first?.id
             }
@@ -320,5 +330,82 @@ enum FlowOmniRank {
         if secondary.hasPrefix(needle) { return 50 }
         if secondary.contains(needle) { return 25 }
         return 0
+    }
+}
+
+/// A scheduled tab is stored alongside its Space, without WebKit or form state.
+struct SnoozedTab: Codable, Equatable {
+    static let limit = 20
+    let tab: FlowTabState
+    var wake: Date
+
+    var validated: Self? {
+        guard wake.timeIntervalSince1970.isFinite, wake > Date(timeIntervalSince1970: 0),
+              wake < Date.distantFuture, let value = tab.value, !value.isEmpty else { return nil }
+        var copy = tab
+        switch tab.kind {
+        case "website":
+            guard value.utf8.count <= 4096, let url = URL(string: value),
+                  ["https", "http"].contains(url.scheme?.lowercased() ?? ""),
+                  url.host?.isEmpty == false, url.user == nil, url.password == nil else { return nil }
+            copy.value = url.absoluteString
+        case "search":
+            guard value.utf8.count <= 2048 else { return nil }
+        default: return nil
+        }
+        copy.title = String(copy.title.prefix(150))
+        if let group = copy.group, copy.pinned || group.isEmpty || group.count > 80 || group.contains(where: { $0.isNewline }) {
+            copy.group = nil
+        }
+        return Self(tab: copy, wake: wake)
+    }
+
+    static func presets(now: Date, calendar: Calendar = .current) -> [(String, Date)] {
+        var options = [("In one hour", now.addingTimeInterval(3600))]
+        if let evening = calendar.date(bySettingHour: 20, minute: 0, second: 0, of: now), evening > now {
+            options.append(("Tonight at 8 PM", evening))
+        }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
+           let morning = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: tomorrow) {
+            options.append(("Tomorrow at 9 AM", morning))
+        }
+        return options
+    }
+}
+
+extension FlowSpaceState {
+    mutating func snooze(_ id: UUID, until date: Date, now: Date) -> Bool {
+        guard date > now, (snoozed?.count ?? 0) < SnoozedTab.limit,
+              let index = tabs.firstIndex(where: { $0.id == id }),
+              let row = SnoozedTab(tab: tabs[index], wake: date).validated else { return false }
+        snoozed = ((snoozed ?? []) + [row]).sorted { $0.wake < $1.wake }
+        tabs.remove(at: index)
+        if tabs.isEmpty { tabs.append(FlowTabState()) }
+        if let pair = split, pair.left == id || pair.right == id {
+            selectedTabID = pair.left == id ? pair.right : pair.left
+            split = nil
+        } else if selectedTabID == id {
+            selectedTabID = tabs[min(index, tabs.count - 1)].id
+        }
+        return true
+    }
+
+    /// Either take exactly one manual selection, or all due entries that fit.
+    mutating func wakeSnoozed(at date: Date, only id: UUID? = nil) -> [FlowTabState] {
+        guard let queue = snoozed, !queue.isEmpty else { return [] }
+        var waiting = [SnoozedTab]()
+        var returned = [FlowTabState]()
+        for row in queue {
+            guard tabs.count < 40, id.map({ $0 == row.tab.id }) ?? (row.wake <= date) else {
+                waiting.append(row)
+                continue
+            }
+            guard let tab = row.validated?.tab, !tabs.contains(where: { $0.id == tab.id }) else { continue }
+            tabs.append(tab)
+            returned.append(tab)
+        }
+        tabs = FlowOrder.pinnedFirst(tabs)
+        snoozed = waiting.isEmpty ? nil : waiting
+        return returned
     }
 }
