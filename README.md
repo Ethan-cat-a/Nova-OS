@@ -5,20 +5,35 @@
   <p>
     <img src="https://img.shields.io/badge/macOS-13%2B-5368E8?style=for-the-badge&logo=apple&logoColor=white" alt="macOS 13 or later" />
     <img src="https://img.shields.io/badge/Apple_Silicon-Intel-308E9F?style=for-the-badge" alt="Apple silicon and Intel" />
-    <img src="https://img.shields.io/badge/version-2.6.0-26324B?style=for-the-badge" alt="Version 2.6.0" />
+    <img src="https://img.shields.io/badge/version-2.7.0-26324B?style=for-the-badge" alt="Version 2.7.0" />
   </p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.6.0/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 2.6.0</strong></a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.7.0/Vaeltrio-Installer.pkg"><strong>↓ Download Vaeltrio 2.7.0</strong></a>
     &nbsp; · &nbsp;
     <a href="https://nova-os-browse.vercel.app/">Official website</a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v2.6.0">Release notes</a>
+    <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v2.7.0">Release notes</a>
   </p>
 </div>
 
 ---
 
 **Vaeltrio** is a native macOS browser built with WebKit. Search the web, keep related tabs in Spaces, save a Trail to return to later, and compare two pages side by side.
+
+## Vaeltrio 2.7.0 — Insight
+
+<img align="right" src="docs/Insight-2.7.png" width="202" alt="Research sidebar with a highlighted passage, six colors and a note" />
+
+**Keep a passage and get back to it.** Select text on a webpage and choose **Highlight**. Open **⇧⌘E** to change its color, add a note or see your other sources in this Space.
+
+- **Find a quote** with **⌘K**. Search for words from the passage or your notes to jump back to the source.
+- **Cite a page** with an editable APA, MLA or Harvard draft. Check the author, date and formatting before use.
+- **Quiz Me** lets you review up to eight highlights before sending them to Caelvyr for questions and flashcards.
+- **File → Tab Cleanup** previews duplicate and idle tabs. You choose which ones to close.
+
+[Read the Insight guide](docs/Insight-2.7.md) · [View the sidebar](docs/Insight-2.7.png)
+
+<br clear="right" />
 
 ## Vaeltrio 2.6.0 — Flow
 
@@ -145,7 +160,7 @@ Vaeltrio keeps the existing macOS bundle identifier, and Sparkle feed so current
 
 ## Install
 
-1. Download [Vaeltrio 2.6.0](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.6.0/Vaeltrio-Installer.pkg).
+1. Download [Vaeltrio 2.7.0](https://github.com/Ethan-cat-a/Nova-OS/releases/download/v2.7.0/Vaeltrio-Installer.pkg).
 2. Open `Vaeltrio-Installer.pkg` and follow the Installer steps.
 3. Find **Vaeltrio** in `/Applications`.
 

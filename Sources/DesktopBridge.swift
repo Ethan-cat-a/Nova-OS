@@ -167,7 +167,7 @@ final class DesktopBridge: NSObject {
     func reviewCanvas(_ action: DesktopAction, draft: String) {
         guard companion != nil else { return notice("Install a compatible Caelvyr desktop app to continue.") }
         guard action == .ask || action == .study else { return }
-        reviewDraft(action, title: action == .ask ? "Compare sources in Caelvyr?" : "Create a study guide in Caelvyr?", draft: draft) { true }
+        reviewDraft(action, title: action == .ask ? "Review your request for Caelvyr" : "Create a study guide in Caelvyr?", draft: draft) { true }
     }
 
     private func reviewDraft(_ action: DesktopAction, title: String, draft: String, valid: () -> Bool) {

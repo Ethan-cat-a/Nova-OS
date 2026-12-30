@@ -15,7 +15,7 @@ final class ResearchCanvas: ObservableObject {
     }
     @Published var status = ""
     @Published var collecting = false
-    private(set) var name: String
+    @Published private(set) var name: String
     func rename(_ value: String) { name = value; panel?.title = "Research Canvas · " + value }
     let file: URL?
     private var pending: DispatchWorkItem?
@@ -23,6 +23,33 @@ final class ResearchCanvas: ObservableObject {
     private var active = true
     private var writable = true
     private var dirty = false
+    var jump: (ResearchBoard.Source) -> Void = { _ in }
+    var refreshMarks: (String) -> Void = { _ in }
+    var canSave: Bool { active && writable }
+
+    func highlight(_ source: ResearchBoard.Source) {
+        guard canSave else { status = "Cannot open this Space’s research file."; return }
+        guard board.saveHighlight(source) else {
+            status = board.highlights.count >= ResearchBoard.highlightLimit
+                ? "Highlight limit reached. Remove one to continue." : "Already highlighted."
+            return
+        }
+        if flush() { status = "Highlight saved on this Mac." }
+        refreshMarks(source.address)
+    }
+
+    func removeHighlight(_ source: ResearchBoard.Source) {
+        let alert = NSAlert()
+        alert.messageText = "Remove this highlight and its note?"
+        alert.addButton(withTitle:"Remove")
+        alert.addButton(withTitle:"Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn, canSave else { return }
+        board.highlights.removeAll { $0.id == source.id }
+        status = ""
+        flush()
+        refreshMarks(source.address)
+    }
+
     var candidates: () -> [Candidate] = { [] }
     var open: (URL) -> Void = { _ in }
     var share: (DesktopAction, String) -> Void = { _,_ in }
@@ -212,7 +239,21 @@ private struct BoardView: View {
             Divider()
             HSplitView {
                 ScrollView {
-                    if model.board.sources.isEmpty {
+                    if !model.board.highlights.isEmpty {
+                        DisclosureGroup("Saved highlights (\(model.board.highlights.count))") {
+                            LazyVStack(alignment:.leading,spacing:12) {
+                                ForEach(model.board.highlights) { mark in
+                                    VStack(alignment:.leading,spacing:4) {
+                                        Button(mark.title) { model.jump(mark) }.buttonStyle(.link).lineLimit(1)
+                                        Text(mark.excerpt).lineLimit(3).textSelection(.enabled)
+                                        if !mark.note.isEmpty { Text(mark.note).foregroundStyle(.secondary) }
+                                    }
+                                    Divider()
+                                }
+                            }.padding(10)
+                        }.padding(16)
+                    }
+                    if model.board.sources.isEmpty && model.board.highlights.isEmpty {
                         VStack(spacing:12) {
                             Image(systemName:"text.book.closed").font(.largeTitle).foregroundStyle(.secondary)
                             Text("Start with a source").font(.headline)
@@ -227,7 +268,10 @@ private struct BoardView: View {
                                     if let number = model.board.sources.firstIndex(where: { $0.id == source.id }) {
                                         Text("[\(number + 1)]").font(.headline.monospacedDigit()).foregroundStyle(.indigo)
                                     }
-                                    Text(source.title).font(.headline).lineLimit(2)
+                                    VStack(alignment:.leading,spacing:3) {
+                                        Text(URL(string:source.address)?.host ?? "Website").font(.caption).foregroundStyle(.secondary)
+                                        Text(source.title).font(.headline).lineLimit(2)
+                                    }
                                     Spacer()
                                     Button { model.remove(source.id) } label: { Image(systemName:"trash") }
                                         .buttonStyle(.borderless).help("Remove source")

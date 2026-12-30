@@ -1,5 +1,6 @@
 import AppKit
 import QuartzCore
+import SwiftUI
 import Sparkle
 import WebKit
 
@@ -238,10 +239,12 @@ private final class BrowserTab {
     var isSleeping: Bool { sleepState != nil }
     var sessionEntry: SessionEntry
     var group: String?
+    var pendingHighlight: UUID?
     var resumeAddress: String?
     var homeReading: ReadingMark?
     var homeTicket: UUID?
     var dashboardStale = false
+    var refreshingHome: UUID?
     var isPinned = false
     var faviconURLString: String?
     var faviconRequestID: UUID?
@@ -325,6 +328,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var vertical: [NSLayoutConstraint] = []
     private var sidebarWidth: NSLayoutConstraint!
     private var canvas: ResearchCanvas?
+    private var researchHost: NSView?
     private var focusMode = false
     private var focusHidden: [NSView] = []
     private var focusConstraints: [NSLayoutConstraint] = []
@@ -672,7 +676,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         addressContainer.state = .followsWindowActiveState
         addressContainer.translatesAutoresizingMaskIntoConstraints = false
         addressContainer.wantsLayer = true
-        addressContainer.layer?.cornerRadius = 15
+        addressContainer.layer?.cornerRadius = 13
         addressContainer.layer?.masksToBounds = true
         addressContainer.addSubview(addressField)
         protectionButton = makeSymbolButton("shield", tooltip: "Ad and tracker blocking", action: #selector(showProtection))
@@ -682,7 +686,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         addressContainer.addSubview(protectionButton)
         addressContainer.addSubview(bookmarkButton)
         NSLayoutConstraint.activate([
-            addressContainer.heightAnchor.constraint(equalToConstant: 34),
+            addressContainer.heightAnchor.constraint(equalToConstant: 32),
             addressField.leadingAnchor.constraint(equalTo: addressContainer.leadingAnchor, constant: 8),
             addressField.trailingAnchor.constraint(equalTo: phoneButton.leadingAnchor, constant: -4),
             phoneButton.trailingAnchor.constraint(equalTo: protectionButton.leadingAnchor),
@@ -712,8 +716,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         bar.orientation = .horizontal
         bar.alignment = .centerY
         bar.distribution = .fill
-        bar.spacing = 6
-        bar.edgeInsets = NSEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
+        bar.spacing = 5
+        bar.edgeInsets = NSEdgeInsets(top: 5, left: 9, bottom: 5, right: 9)
         addressContainer.setContentHuggingPriority(.defaultLow, for: .horizontal)
         addressContainer.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         return bar
@@ -721,6 +725,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     @objc private func toggleAssistant() {
         if focusMode { toggleFocusMode() }
+        closeResearch()
         let open = assistant.isHidden
         assistantWidth.constant = open ? 318 : 0
         if open { assistant.preparePanel() }
@@ -936,7 +941,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                                 id: snapshot.id, pinned: snapshot.pinned)
             tab.resumeAddress = kind == .website ? snapshot.value : nil
             tab.group = snapshot.group
-            sizeTab(tab)
+            if snapshot.group != nil { sizeTab(tab) }
             if !snapshot.title.isEmpty { tab.button.title = String(snapshot.title.prefix(30)) }
         }
         if tabs.isEmpty { _ = createTab(select: false, loadImmediately: false) }
@@ -959,6 +964,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             canvas?.show()
             return
         }
+        closeResearch()
         canvas?.end()
         canvas = nil
         if saveCurrent {
@@ -1165,6 +1171,16 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         }
     }
 
+    private func animateTabChange() {
+        guard window.isVisible, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        tabBar.wantsLayer = true
+        let fade = CATransition()
+        fade.type = .fade
+        fade.duration = 0.12
+        fade.timingFunction = CAMediaTimingFunction(name:.easeOut)
+        tabBar.layer?.add(fade,forKey:"tabChange")
+    }
+
     private func refreshTabStripOrder() {
         clearSingletonGroups()
         for tab in tabs {
@@ -1348,7 +1364,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     private func orbitItems(matching input: String) -> [OrbitCommandPaletteController.Item] {
         let query = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        if Recall.recognizes(query) {
+        let isRecall = Recall.recognizes(query)
+        let term = query.lowercased().hasPrefix("recall ") ? String(query.dropFirst(7)) : query
+        let researchItems = term.isEmpty ? [] : researchResults(term)
+        if isRecall {
             let filter = Recall(query)
             let matches: [(HistoryEntry, Int)] = history.compactMap { entry in
                 guard let value = entry.sessionEntry.value,
@@ -1357,7 +1376,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                 else { return nil }
                 return (entry, score)
             }
-            return matches.sorted { $0.1 == $1.1 ? $0.0.visitedAt > $1.0.visitedAt : $0.1 > $1.1 }
+            let historyItems: [OrbitCommandPaletteController.Item] = matches.sorted { $0.1 == $1.1 ? $0.0.visitedAt > $1.0.visitedAt : $0.1 > $1.1 }
                 .prefix(7).map { entry, _ in
                     let snapshot = entry.sessionEntry
                     let when = entry.visitedAt.formatted(date: .abbreviated, time: .shortened)
@@ -1373,8 +1392,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                         else { self.showFlowAlert("Space tab limit", detail: "Close a tab to open another page.") }
                     }
                 }
+            return Array((researchItems + historyItems).prefix(7))
         }
-        var scored: [(score: Int, item: OrbitCommandPaletteController.Item)] = []
+        var scored: [(score: Int, item: OrbitCommandPaletteController.Item)] = researchItems.enumerated().map { (500 - $0.offset, $0.element) }
         func offer(_ title: String, _ detail: String, _ symbol: String,
                    bonus: Int = 0, _ perform: @escaping () -> Void) {
             let score = FlowOmniRank.score(title: title, detail: detail, query: query)
@@ -1415,6 +1435,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         if shortcutURL != nil {
             offer(shortcutAction, "New tab shortcuts in this Space", "pin", bonus: 30) { [weak self] in self?.toggleShortcut() }
         }
+        offer("Research Sidebar", "Search highlights, notes and sources · ⇧⌘E", "sidebar.right", bonus:38) { [weak self] in self?.toggleResearch() }
+        offer("Save Highlight", "Keep selected text in this Space", "highlighter") { [weak self] in self?.saveHighlight() }
+        offer("Cite This Page", "APA, MLA or Harvard citation", "quote.opening") { [weak self] in self?.citePage() }
+        offer("Tab Cleanup", "Review duplicate and inactive tabs", "square.stack.3d.up") { [weak self] in self?.cleanTabs() }
         offer("Research Canvas", "Collect sources, notes and citations · ⇧⌘Y", "books.vertical", bonus: 34) { [weak self] in self?.showCanvas() }
         offer("Smart Tab Groups", "Organize related tabs · ⇧⌘U", "rectangle.3.group") { [weak self] in self?.smartGroups() }
         offer(focusMode ? "Exit Focus Mode" : "Focus Mode", "Toggle browser controls · ⇧⌘F", "scope") { [weak self] in self?.toggleFocusMode() }
@@ -1655,7 +1679,27 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         configuration.userContentController.add(self, name: "spaceHome")
         configuration.userContentController.add(self, name: "novaCache")
         ContentBlocker.shared.install(in: configuration)
-        let webView = WKWebView(frame: .zero, configuration: configuration)
+        configuration.userContentController.add(self, contentWorld:.defaultClient, name:InsightWeb.channel)
+        configuration.userContentController.addUserScript(InsightWeb.tracker)
+        let webView = InsightWebView(frame: .zero, configuration: configuration)
+        webView.performAction = { [weak self, weak webView] action in
+            guard let self, let webView, let tab = self.tab(for:webView) else { return }
+            if self.selectedTab !== tab && self.split.contains(tab.id) { self.selectTab(tab) }
+            guard self.selectedTab === tab else { return }
+            switch action {
+            case .highlight: self.saveHighlight()
+            case .explain: self.explainSelection()
+            case .cite: self.citePage()
+            case .copy:
+                let url = webView.url
+                webView.evaluateJavaScript("getSelection().toString()",in:nil,in:.defaultClient) { [weak self,weak webView] result in
+                    guard let webView, self?.selectedTab?.loadedView === webView, webView.url == url,
+                          case .success(let text) = result, let text = text as? String, !text.isEmpty else { return }
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(text,forType:.string)
+                }
+            }
+        }
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
@@ -1666,7 +1710,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         }
         tab.titleObservation = webView.observe(\.title, options: [.new]) { [weak self, weak tab] _, _ in
             DispatchQueue.main.async {
-                if let tab { self?.updateTab(tab) }
+                guard let self, let tab, self.tabs.contains(where:{ $0 === tab }), tab.loadedView != nil else { return }
+                self.updateTab(tab,refreshStyles:false)
             }
         }
     }
@@ -1737,7 +1782,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         }
         tabBar.insertArrangedSubview(itemView, at: tabs.firstIndex(where: { $0.id == id }) ?? 0)
 
-        if select { selectTab(tab) }
+        if select { animateTabChange(); selectTab(tab) }
         else if loadImmediately { loadTabIfNeeded(tab) }
         scheduleSessionSave()
         return tab
@@ -1780,6 +1825,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private func selectTab(_ tab: BrowserTab) {
         if addressPopover?.isShown == true { addressPopover.performClose(nil) }
         ghost.dismiss()
+        (selectedTab?.loadedView as? InsightWebView)?.hideTools()
         selectedTab?.idleSince = Date()
         selectedTabID = tab.id
         if tab.sessionEntry.kind == .home && tab.hasLoaded && tab.homeReading != currentReading {
@@ -1893,8 +1939,12 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         if isCurrentPageBookmarked { bookmarkButton?.contentTintColor = accent }
         for tab in tabs {
             let selected = tab.id == selectedTabID
+            // Ignore untouched background tabs on every title and selection change.
+            let alpha: CGFloat = tab.isSleeping ? 0.65 : 1
+            if !selected && !tab.itemView.isActiveTab && tab.itemView.alphaValue == alpha &&
+                tab.button.contentTintColor == .secondaryLabelColor { continue }
             if selected { tab.itemView.accent = accent }
-            tab.itemView.alphaValue = tab.isSleeping ? 0.65 : 1
+            tab.itemView.alphaValue = alpha
             tab.itemView.isActiveTab = selected
             tab.button.font = NSFont.systemFont(ofSize: 12, weight: selected ? .semibold : .medium)
             tab.button.isBordered = false
@@ -1953,6 +2003,13 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == InsightWeb.channel {
+            guard message.frameInfo.isMainFrame, let view = message.webView as? InsightWebView,
+                  let tab = tab(for:view), !tab.isInternalPage, view.configuration.websiteDataStore.isPersistent,
+                  selectedTab === tab || split.contains(tab.id), let coords = message.body as? [Double] else { return }
+            view.tools(coords)
+            return
+        }
         if message.name == ReadingTracker.handler {
             receiveProgress(message)
             return
@@ -2176,7 +2233,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             fileMenu.addItem(withTitle: item.title + "…", action: item.action, keyEquivalent: "").target = self
         }
         fileMenu.addItem(.separator())
-        for (title, action, key) in [("Research Canvas", #selector(showCanvas), "y"),
+        fileMenu.addItem(withTitle:"Save Highlight", action:#selector(saveHighlight), keyEquivalent:"").target = self
+        fileMenu.addItem(withTitle:"Cite This Page…", action:#selector(citePage), keyEquivalent:"").target = self
+        fileMenu.addItem(withTitle:"Tab Cleanup…", action:#selector(cleanTabs), keyEquivalent:"").target = self
+        for (title, action, key) in [("Research Sidebar", #selector(toggleResearch), "e"),
+                                     ("Research Canvas", #selector(showCanvas), "y"),
                                      ("Smart Tab Groups…", #selector(smartGroups), "u"),
                                      ("Toggle Focus Mode", #selector(toggleFocusMode), "f"),
                                      ("Cycle Tab Layout", #selector(cycleLayout), "b"),
@@ -2680,6 +2741,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             recentlyClosedTabs.insert(ClosedTab(entry: tab.sessionEntry, state: state, pinned: tab.isPinned, visitID: tab.visitID), at: 0)
             if recentlyClosedTabs.count > 12 { recentlyClosedTabs.removeLast() }
         }
+        animateTabChange()
         tabBar.removeArrangedSubview(tab.itemView)
         tab.itemView.removeFromSuperview()
         tab.loadedView?.navigationDelegate = nil
@@ -2740,6 +2802,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        (webView as? InsightWebView)?.hideTools()
         if selectedTab?.loadedView === webView { assistant.reset(); desktopBridge.invalidate(); essentials.invalidatePage() }
         else if let tab = tab(for: webView), split.contains(tab.id) { desktopBridge.invalidate() }
         updateNavigationButtons()
@@ -2759,11 +2822,13 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard let tab = tab(for: webView) else { return }
-        if continuityEnabled, let address = tab.resumeAddress,
+        paintHighlights(tab)
+        if tab.pendingHighlight == nil, continuityEnabled, let address = tab.resumeAddress,
            address == webView.url?.absoluteString, let mark = continuity.reading(for: address) {
             ReadingTracker.restore(mark, in: webView)
         }
         tab.resumeAddress = nil
+        tab.pendingHighlight = nil
         tab.sleepingTitle = nil
         tab.lastAccent = webView.themeColor
         if tab.isInternalPage { tab.visitID = nil }
@@ -3040,9 +3105,33 @@ extension AppDelegate {
 
     private func sleepBackground(automatic: Bool = false) {
         for tab in tabs where tab.id != selectedTabID && !split.contains(tab.id) && !tab.isPinned {
-            guard let view = tab.loadedView, !view.isLoading, !tab.isInternalPage,
-                  let url = view.url, url.absoluteString == tab.sessionEntry.value,
+            guard let view = tab.loadedView, !view.isLoading,
                   !automatic || Date().timeIntervalSince(tab.idleSince) >= Velocity.idleTime else { continue }
+            if tab.isInternalPage {
+                // A pristine dashboard can be rebuilt from Space state. Keep any
+                // draft, back/forward history, split pane or active page alive.
+                guard tab.sessionEntry.kind == .home, let ticket = tab.homeTicket,
+                      view.url?.absoluteString == "about:blank", !view.canGoBack, !view.canGoForward else { continue }
+                let idle = tab.idleSince
+                view.evaluateJavaScript("document.getElementById('query')?.value === ''",in:nil,in:.defaultClient) {
+                    [weak self,weak tab,weak view] result in
+                    guard let self, let tab, let view, case .success(let isEmpty) = result, isEmpty as? Bool == true,
+                          self.tabs.contains(where: { $0 === tab }), tab !== self.selectedTab, !self.split.contains(tab.id),
+                          tab.homeTicket == ticket, tab.idleSince == idle, tab.loadedView === view, !tab.isPinned,
+                          !view.isLoading, tab.isInternalPage, tab.sessionEntry.kind == .home,
+                          view.url?.absoluteString == "about:blank", !view.canGoBack, !view.canGoForward else { return }
+                    tab.homeTicket = nil
+                    tab.refreshingHome = nil
+                    tab.progressObservation = nil
+                    tab.titleObservation = nil
+                    view.navigationDelegate = nil
+                    view.uiDelegate = nil
+                    tab.loadedView = nil
+                    tab.hasLoaded = false
+                }
+                continue
+            }
+            guard let url = view.url, url.absoluteString == tab.sessionEntry.value else { continue }
             let since = tab.idleSince
             view.requestMediaPlaybackState { [weak self, weak tab, weak view] state in
                 guard let self, let tab, let view, state == .none, tab.loadedView === view else { return }
@@ -3199,6 +3288,8 @@ private extension AppDelegate {
         focusMode.toggle()
         ghost.dismiss()
         if !assistant.isHidden { assistantWidth.constant = focusMode ? 0 : 318 }
+        if researchHost != nil { assistantWidth.constant = focusMode ? 0 : 318 }
+        researchHost?.isHidden = focusMode
         applyLayout()
         if !focusMode, let tab = selectedTab { reveal(tab) }
     }
@@ -3212,24 +3303,32 @@ private extension AppDelegate {
         }
     }
 
-    @objc func showCanvas() {
-        if canvas == nil {
-            let space = flowState.activeSpaceID
-            let board = ResearchCanvas(name:flowState.activeSpace?.name ?? "My Space", file:ResearchCanvas.location(space))
-            board.candidates = { [weak self] in self?.researchCandidates() ?? [] }
-            board.open = { [weak self] address in
-                guard let self, self.flowState.activeSpaceID == space else { return }
-                self.window.makeKeyAndOrderFront(nil)
-                if let existing = self.tabs.first(where: { $0.pageURL == address }) { self.selectTab(existing) }
-                else { self.openBranch(address,parent:nil) }
-            }
-            board.share = { [weak self] action, draft in
-                guard let self, self.flowState.activeSpaceID == space else { return }
-                self.desktopBridge.reviewCanvas(action,draft:draft)
-            }
-            canvas = board
+    @objc func showCanvas() { research().show() }
+
+    func research() -> ResearchCanvas {
+        if let canvas { return canvas }
+        let space = flowState.activeSpaceID
+        let board = ResearchCanvas(name:flowState.activeSpace?.name ?? "My Space", file:ResearchCanvas.location(space))
+        board.candidates = { [weak self] in self?.researchCandidates() ?? [] }
+        board.open = { [weak self] address in
+            guard let self, self.flowState.activeSpaceID == space else { return }
+            self.window.makeKeyAndOrderFront(nil)
+            if let existing = self.tabs.first(where: { $0.pageURL == address }) { self.selectTab(existing) }
+            else { self.openBranch(address,parent:nil) }
         }
-        canvas?.show()
+        board.share = { [weak self] action, draft in
+            guard let self, self.flowState.activeSpaceID == space else { return }
+            self.desktopBridge.reviewCanvas(action,draft:draft)
+        }
+        board.jump = { [weak self] source in self?.jumpToSource(source) }
+        board.refreshMarks = { [weak self] address in
+            guard let self, self.flowState.activeSpaceID == space else { return }
+            for tab in self.tabs where tab.loadedView?.url.flatMap(DesktopAction.source) == address {
+                self.paintHighlights(tab, clearing:true)
+            }
+        }
+        canvas = board
+        return board
     }
 
     @objc func addResearchTab(_ sender: NSMenuItem) {
@@ -3377,9 +3476,13 @@ private extension AppDelegate {
         tab.dashboardStale = false
         guard let ticket = tab.homeTicket, tab.webView.url?.absoluteString == "about:blank",
               !tab.webView.isLoading else { return loadDashboard(tab) }
+        guard tab.refreshingHome != ticket else { return }
+        tab.refreshingHome = ticket
         // Keep unfinished search text local to this tab when switching wallpapers.
         tab.webView.evaluateJavaScript("document.getElementById('query')?.value") { [weak self, weak tab] value, _ in
-            guard let self, let tab, tab.homeTicket == ticket, tab.isInternalPage,
+            guard let tab, tab.refreshingHome == ticket else { return }
+            tab.refreshingHome = nil
+            guard let self, tab.homeTicket == ticket, tab.isInternalPage,
                   tab.sessionEntry.kind == .home, self.tabs.contains(where: { $0 === tab }),
                   tab.loadedView?.isLoading == false else { return }
             self.loadDashboard(tab, draft: value as? String)
@@ -3391,6 +3494,7 @@ private extension AppDelegate {
         let style = currentStyle
         let ticket = UUID()
         tab.homeTicket = ticket
+        tab.refreshingHome = nil
         tab.dashboardStale = false
         let pins = style.shortcuts.compactMap { id in
             bookmarks.first(where: { $0.id == id }).map { SpaceHome.Link(title: $0.title, url: $0.url) }
@@ -3688,5 +3792,214 @@ private extension AppDelegate {
         flowState = next
         scheduleWakeTimer()
         refreshDashboards()
+    }
+}
+
+// MARK: - Research sidebar and passage navigation
+private extension AppDelegate {
+    func closeResearch() {
+        guard let host = researchHost else { return }
+        host.removeFromSuperview()
+        researchHost = nil
+        assistantWidth.constant = 0
+    }
+
+    @objc func toggleResearch() {
+        if researchHost == nil { openResearch() } else { closeResearch() }
+    }
+
+    func openResearch() {
+        if focusMode { toggleFocusMode() }
+        if !assistant.isHidden { toggleAssistant() }
+        guard researchHost == nil, let parent = assistant.superview else { return }
+        let model = research()
+        guard model.canSave else { return model.show() }
+        let panel = InsightPanel(model:model, tint:Color(nsColor:SpaceHome.tint(currentStyle.accent)), close:{ [weak self] in self?.closeResearch() },
+                                  cite:{ [weak self] in self?.citePage() })
+        let host = NSHostingView(rootView:panel)
+        host.sizingOptions = []
+        host.translatesAutoresizingMaskIntoConstraints = false
+        parent.addSubview(host)
+        assistantWidth.constant = 318
+        NSLayoutConstraint.activate([
+            host.topAnchor.constraint(equalTo:assistant.topAnchor),
+            host.trailingAnchor.constraint(equalTo:assistant.trailingAnchor),
+            host.bottomAnchor.constraint(equalTo:assistant.bottomAnchor),
+            host.widthAnchor.constraint(equalToConstant:318)
+        ])
+        researchHost = host
+    }
+
+    func researchResults(_ term: String) -> [OrbitCommandPaletteController.Item] {
+        let model = research()
+        var items: [OrbitCommandPaletteController.Item] = []
+        if !model.board.notes.isEmpty && model.board.notes.localizedStandardContains(term) {
+            items.append(.init(title:"Space notes",detail:String(model.board.notes.prefix(90)),symbol:"note.text") {
+                [weak self, weak model] in
+                guard let self, let model, self.canvas === model else { return }
+                self.openResearch()
+            })
+        }
+        for source in model.board.matching(term).prefix(3) {
+            let text = source.note.localizedStandardContains(term) ? source.note : source.excerpt
+            items.append(.init(title:String(text.prefix(65)),detail:"Research · " + String(source.title.prefix(65)),
+                               symbol:source.anchor == nil ? "books.vertical" : "highlighter") { [weak self, weak model] in
+                guard let self, let model, self.canvas === model else { return }
+                self.jumpToSource(source)
+            })
+        }
+        return items
+    }
+
+    func currentResearchPage() -> ResearchCanvas.Candidate? {
+        researchCandidates().first { $0.view === selectedTab?.loadedView }
+    }
+
+    @objc func saveHighlight() {
+        guard let page = currentResearchPage(), let address = DesktopAction.source(page.url) else {
+            return showFlowAlert("Select text on a website",detail:"Wait until the page finishes loading.")
+        }
+        let model = research()
+        guard model.canSave else { return model.show() }
+        page.view.evaluateJavaScript(InsightWeb.capture,in:nil,in:.defaultClient) { [weak self, weak model] result in
+            guard let self, let model, self.canvas === model, self.currentResearchPage()?.view === page.view,
+                  page.view.url == page.url else { return }
+            guard case .success(let value) = result, let parts = value as? [String:String],
+                  let quote = parts["quote"], let before = parts["before"], let after = parts["after"] else {
+                return self.showFlowAlert("Couldn’t save the selection",
+                    detail:"Select up to 2,500 characters of distinctive text in the main page, outside forms and editors.")
+            }
+            let anchor = ResearchBoard.Anchor(before:before,after:after,color:self.currentStyle.accent)
+            model.highlight(.init(title:String(page.title.prefix(160)),address:address,excerpt:quote,anchor:anchor))
+            self.openResearch()
+        }
+    }
+
+    @objc func citePage() {
+        guard let page = currentResearchPage(), let address = DesktopAction.source(page.url) else {
+            return showFlowAlert("Open a website first",detail:"Wait for a regular webpage to finish loading.")
+        }
+        page.view.evaluateJavaScript(InsightWeb.metadata,in:nil,in:.defaultClient) { [weak self] result in
+            guard self?.currentResearchPage()?.view === page.view, page.view.url == page.url else { return }
+            let fields = (try? result.get() as? [String:String]) ?? [:]
+            func field(_ name: String, _ fallback: String = "") -> String {
+                guard let text = fields[name], !text.isEmpty else { return fallback }
+                return text
+            }
+            CitationEditor(.init(author:field("author"),title:field("title",page.title),
+                                 site:field("site",page.url.host ?? ""), year:field("year"),address:address)).present()
+        }
+    }
+
+    func jumpToSource(_ source: ResearchBoard.Source) {
+        guard let url = URL(string:source.address), DesktopAction.source(url) == source.address else { return }
+        if source.anchor == nil { return research().open(url) }
+        guard research().board.highlights.contains(where: { $0.id == source.id }) else { return }
+        window.makeKeyAndOrderFront(nil)
+        let tab: BrowserTab
+        if let current = selectedTab, current.pageURL.flatMap(DesktopAction.source) == source.address {
+            tab = current
+        } else if let existing = tabs.first(where: { $0.pageURL == url }) {
+            tab = existing
+        } else if tabs.count < 40 {
+            tab = createTab(entry:.init(kind:.website,value:source.address),select:false,loadImmediately:false)
+        } else {
+            return showFlowAlert("Space tab limit",detail:"Close a tab to open another page.")
+        }
+        tab.pendingHighlight = source.id
+        tab.resumeAddress = nil
+        selectTab(tab)
+        if tab.webView.url.flatMap(DesktopAction.source) == source.address, !tab.webView.isLoading {
+            paintHighlights(tab)
+            tab.pendingHighlight = nil
+        }
+    }
+
+    func paintHighlights(_ tab: BrowserTab, clearing: Bool = false) {
+        guard !tab.isInternalPage, let view = tab.loadedView, view.configuration.websiteDataStore.isPersistent,
+              let url = view.url, let address = DesktopAction.source(url) else { return }
+        let target = tab.pendingHighlight
+        let model = research()
+        let marks = model.board.highlights.filter { $0.address == address }
+        guard clearing || !marks.isEmpty || target != nil else { return }
+        let args: [String:Any] = ["expected":url.absoluteString, "items":InsightWeb.payload(marks),
+                                 "target":target?.uuidString ?? "", "colors":SpaceHome.accents]
+        view.callAsyncJavaScript(InsightWeb.paint,arguments:args,in:nil,in:.defaultClient) {
+            [weak self, weak tab, weak view, weak model] result in
+            guard let self, let tab, let model, self.canvas === model, self.selectedTab === tab,
+                  let view, tab.loadedView === view, view.url == url, let target else { return }
+            if case .success(let found) = result, found as? Bool == true { return }
+            guard model.board.highlights.contains(where: { $0.id == target }) else { return }
+            model.status = "Couldn’t locate that passage. The original highlight is saved here."
+            self.openResearch()
+        }
+    }
+}
+
+// MARK: - Review-only cleanup
+private extension AppDelegate {
+    func cleanupSuggestions() -> [TabCleanup.Suggestion] {
+        TabCleanup.suggestions(tabs.compactMap { tab in
+            guard !tab.isInternalPage, let address = tab.pageURL?.absoluteString,
+                  address == tab.sessionEntry.value, let url = tab.pageURL, DesktopAction.source(url) != nil else { return nil }
+            let keep = tab === selectedTab || tab.isPinned || split.contains(tab.id) || tab.loadedView?.isLoading == true
+            return .init(id:tab.id,address:address,protected:keep,idleSince:tab.idleSince)
+        })
+    }
+
+    func canClean(_ suggestion: TabCleanup.Suggestion) async -> Bool {
+        guard let tab = tabs.first(where: { $0.id == suggestion.id }),
+              cleanupSuggestions().contains(suggestion),
+              !downloads.contains(where: { $0.state == .waiting || $0.state == .downloading }) else { return false }
+        guard let view = tab.loadedView else { return true }
+        let idle = tab.idleSince
+        let check = "(\(Velocity.safeToSleep)) && !document.querySelector('form, [role=textbox]')"
+        guard let safe = try? await view.evaluateJavaScript(check,in:nil,contentWorld:.defaultClient) as? Bool,
+              safe, tab.loadedView === view, tab.idleSince == idle, view.cameraCaptureState == .none,
+              view.microphoneCaptureState == .none, cleanupSuggestions().contains(suggestion) else { return false }
+        return true
+    }
+
+    @objc func cleanTabs() {
+        let space = flowState.activeSpaceID
+        Task { @MainActor in
+            var options: [TabCleanup.Suggestion] = []
+            for suggestion in cleanupSuggestions() {
+                if await canClean(suggestion) { options.append(suggestion) }
+            }
+            guard flowState.activeSpaceID == space else { return }
+            guard !options.isEmpty else {
+                return showFlowAlert("No tabs to clean up",detail:"No eligible duplicates or tabs idle for an hour in this Space.")
+            }
+            let alert = NSAlert()
+            alert.messageText = "Review tabs to close"
+            alert.informativeText = "Only duplicates are checked by default. Check any other tabs you want to close. Save unsaved work first."
+            let list = VelocityStack(frame:NSRect(x:0,y:0,width:420,height:options.count * 30))
+            list.orientation = .vertical
+            list.alignment = .leading
+            let checks = options.map { entry in
+                let title = tabs.first(where: { $0.id == entry.id })?.button.title ?? ""
+                let label = (entry.duplicate ? "Duplicate" : "Idle 1h+") + "  ·  " + title + "  ·  " + (URL(string:entry.address)?.host ?? "")
+                let button = NSButton(checkboxWithTitle:label,target:nil,action:nil)
+                button.state = entry.duplicate ? .on : .off
+                button.lineBreakMode = .byTruncatingTail
+                button.widthAnchor.constraint(equalToConstant:410).isActive = true
+                button.toolTip = entry.address
+                list.addArrangedSubview(button)
+                return button
+            }
+            let scroll = NSScrollView(frame:NSRect(x:0,y:0,width:440,height:min(320,options.count * 30)))
+            scroll.documentView = list
+            scroll.hasVerticalScroller = true
+            alert.accessoryView = scroll
+            alert.addButton(withTitle:"Close Selected")
+            alert.addButton(withTitle:"Cancel")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            for (candidate,button) in zip(options,checks) where button.state == .on {
+                if await canClean(candidate), flowState.activeSpaceID == space {
+                    closeTab(id:candidate.id.uuidString)
+                }
+            }
+        }
     }
 }

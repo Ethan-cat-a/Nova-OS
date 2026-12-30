@@ -125,10 +125,10 @@ if [[ "$SIGN_SPARKLE" == true ]]; then
   cat > "$UPDATES/Vaeltrio $VERSION.html" <<HTML
 <h2>Vaeltrio $VERSION</h2>
 <ul>
-  <li>Right-click a tab to snooze it. Wake or reschedule it from the dashboard.</li>
-  <li>Use Send to Phone to show a local QR code for a link or a supported YouTube timestamp.</li>
-  <li>Customize the clock, shortcuts and reading card in each Space.</li>
-  <li>Try the rounded toolbar, darker search field and shortcut icons from visited sites.</li>
+  <li>Highlight a passage, choose its color and add a note in the Research sidebar (⇧⌘E).</li>
+  <li>Search saved research with ⌘K and jump back to a passage.</li>
+  <li>Review editable APA, MLA and Harvard citations or choose highlights for a Caelvyr quiz.</li>
+  <li>Preview duplicate and idle tabs in Tab Cleanup. Empty dashboards now sleep with inactive tabs.</li>
 </ul>
 HTML
 

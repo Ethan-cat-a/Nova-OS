@@ -7,8 +7,21 @@ struct ResearchBoard: Codable, Equatable {
         let address: String
         let excerpt: String
         var note = ""
+        var anchor: Anchor?
     }
 
+    struct Anchor: Codable, Equatable {
+        let before: String
+        let after: String
+        var color: Int
+    }
+
+    // Optional for canvases written before 2.7. Highlights have their own quota.
+    private var savedHighlights: [Source]?
+    var highlights: [Source] {
+        get { savedHighlights ?? [] }
+        set { savedHighlights = newValue }
+    }
     var sources: [Source] = []
     var notes = ""
     static let limit = 12
@@ -30,7 +43,7 @@ struct ResearchBoard: Codable, Equatable {
         }
         var output = "# Research Canvas\n\n"
         if !notes.isEmpty { output += "## Notes\n\n" + quote(notes) + "\n\n" }
-        for (index, source) in sources.enumerated() {
+        for (index, source) in (sources + highlights).enumerated() {
             output += "## Source \(index + 1)\n\n" + quote(source.title) + "\n\n<" + source.address + ">\n\n"
             output += quote(source.excerpt) + "\n\n"
             if !source.note.isEmpty { output += "Note\n\n" + quote(source.note) + "\n\n" }
